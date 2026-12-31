@@ -63,5 +63,22 @@
   "searchHint": "Drücke Ctrl+K für schnelle Suche",
   "searchKeywordsHint": "Alle Wörter müssen passen, z. B. Docker, Java Backend",
   "toClose": "schließen",
-  "noResults": "Keine Artikel gefunden"
+  "noResults": "Keine Artikel gefunden",
+  "status": "Status",
+  "requestFailed": "Laden fehlgeschlagen. Bitte erneut versuchen.",
+  "retry": "Erneut versuchen",
+  "noMatches": "Keine Artikel gefunden. Verwende weniger Suchbegriffe oder Filter.",
+  "clearField": "{field} löschen",
+  "topLanguage": "Sprache oben",
+  "bottomLanguage": "Sprache unten",
+  "moreActions": "Weitere Aktionen",
+  "backToTop": "Nach oben",
+  "languageHint": "Änderungen vor dem Sprachwechsel speichern.",
+  "accessHint": "Nach erfolgreicher Prüfung speichern Änderungen an Zugriff oder Kolumne auch die übrigen Artikeländerungen.",
+  "columnRequired": "Bitte Kolumne auswählen. Änderungen sind noch nicht gespeichert.",
+  "unavailable": "Nicht verfügbar",
+  "requiredField": "Pflichtfeld",
+  "newWindow": "Öffnet in neuem Fenster",
+  "chooseOption": "Bitte auswählen",
+  "resultsCount": "Gefundene Artikel: {count}"
 }

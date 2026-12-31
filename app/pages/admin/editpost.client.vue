@@ -1,29 +1,24 @@
 <template>
   <div class="space-y-6">
     <!-- 编辑表单 -->
-    <div class="bg-surface border border-border rounded-2xl overflow-hidden">
-      <!-- 消息提示 -->
-      <div v-if="formMessage.text" class="mx-4 sm:mx-6 mt-4 sm:mt-6 p-3 rounded-lg text-sm" :class="messageClass">
-        {{ formMessage.text }}
-      </div>
-
+    <div class="editor-sheet bg-surface border border-border rounded-xl">
       <!-- 文章ID显示（在tab上面） -->
       <div v-if="isEditMode" class="px-3 sm:px-4 py-2 flex items-center gap-2 text-xs text-muted">
         <span class="truncate">{{ $t("admin.editpost.fields.articleId") }}: {{ form.id }}</span>
       </div>
 
       <!-- 选项卡导航 -->
-      <div class="border-b border-border overflow-x-auto overflow-y-hidden">
-        <nav class="flex min-w-0 h-11">
+      <div class="border-b border-border">
+        <nav class="editor-tabs">
           <button v-for="tab in EDIT_TABS" :key="tab.key" type="button" @click="activeTab = tab.key"
             :title="$t(tab.label)"
-            class="box-border flex items-center flex-shrink-0 h-11 px-3 sm:px-5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap"
+            class="border-b-2" :aria-pressed="activeTab === tab.key"
             :class="activeTab === tab.key
-              ? 'border-primary-500 text-primary-600'
+              ? 'border-primary-500 text-foreground bg-surface-muted'
               : 'border-transparent text-muted hover:text-foreground hover:border-border'
               ">
             <component :is="tab.icon" class="w-5 h-5 flex-shrink-0" />
-            <span class="ml-1.5 sm:ml-2 hidden sm:inline">
+            <span>
               {{ $t(tab.label) }}
             </span>
           </button>
@@ -31,9 +26,12 @@
       </div>
 
       <!-- 语言 / 状态 / 操作：桌面单行，移动端紧凑 -->
-      <div class="border-b border-border px-3 py-2 sm:px-4">
-        <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-3">
-          <div class="flex items-center gap-2 min-w-0 md:flex-1">
+      <div class="editor-controls border-b border-border bg-surface px-3 py-2 sm:px-4">
+        <div v-if="formMessage.text" role="status" class="mb-2 p-3 rounded-lg text-sm" :class="messageClass">
+          {{ formMessage.text }}
+        </div>
+        <div class="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between md:gap-3">
+          <div id="edit-language" class="flex flex-wrap items-center gap-2 min-w-0 md:flex-1">
             <div v-if="isEditMode && originalIsPublished"
               class="inline-flex shrink-0 px-2.5 py-1 rounded-md border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/20">
               <span class="text-xs font-medium text-green-700 dark:text-green-300 flex items-center gap-1.5">
@@ -41,10 +39,10 @@
                 {{ $t("admin.editpost.actions.published") }}
               </span>
             </div>
-            <label class="text-sm font-medium text-foreground shrink-0 hidden md:inline">
+            <label class="text-sm font-medium text-foreground shrink-0">
               {{ $t("admin.editpost.languageSelector.label") }}
             </label>
-            <AppSelect v-model="currentLanguageCode" :options="languageOptions" :disabled="loading || saving"
+            <AppSelect v-model="currentLanguageCode" :options="languageOptions" :disabled="loading || saving || savingOnly" :label="$t('admin.editpost.languageSelector.label')"
               :placeholder="$t('admin.editpost.languageSelector.placeholder')" :required="true" :allow-clear="false"
               class="w-full min-w-0 max-w-32 md:max-w-[240px] md:w-56 shrink-0" @change="
                 (value) => {
@@ -52,12 +50,11 @@
                   handleLanguageChange();
                 }
               " />
-            <!-- <span v-if="isEditMode && !hasCurrentLanguageVersion"
-              class="text-xs font-medium text-yellow-700 dark:text-yellow-300 px-2 py-0.5 rounded-md bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 shrink-0">
-              {{ $t("admin.editpost.languageSelector.willCreate") }}
-            </span> -->
+            <span v-if="loading" role="status" class="text-sm text-muted">{{ $t("common.loading") }}</span>
+            <span v-if="isEditMode" class="basis-full text-[.8125rem] text-muted">{{ $t("common.languageHint") }}</span>
+            <span v-if="fieldErrors.language" role="alert" class="editor-error">{{ fieldErrors.language }}</span>
           </div>
-          <div class="grid grid-cols-3 gap-2 w-full md:w-auto md:flex md:items-center md:shrink-0">
+          <div class="editor-actions flex flex-wrap gap-2">
             <NuxtLink to="/admin/posts"
               class="px-2 sm:px-3 py-1.5 rounded-lg border border-border text-foreground hover:bg-surface-muted transition-colors text-sm font-medium text-center truncate"
               :class="{ 'pointer-events-none opacity-50': saving }">
@@ -65,13 +62,13 @@
             </NuxtLink>
             <button type="button"
               class="px-2 sm:px-3 py-1.5 rounded-lg border border-border text-foreground bg-surface hover:bg-surface-muted transition-colors text-sm font-medium flex items-center justify-center gap-1 min-w-0"
-              :disabled="savingOnly || loading" @click="handleSaveOnly">
+              :disabled="savingOnly || saving || loading" @click="handleSaveOnly">
               <ArrowPathIcon v-if="savingOnly" class="w-4 h-4 animate-spin flex-shrink-0" />
-              <span v-else class="truncate">{{ $t("admin.editpost.actions.saveCurrentLanguage") }}</span>
+              <span>{{ savingOnly ? $t("common.saving") : $t("admin.editpost.actions.saveCurrentLanguage") }}</span>
             </button>
             <button type="button" @click="handleSubmit(true)"
               class="px-2 sm:px-3 py-1.5 rounded-lg bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors text-sm font-medium min-w-0"
-              :disabled="saving">
+              :disabled="saving || savingOnly || loading">
               <span v-if="saving && savingAsPublished" class="flex items-center justify-center gap-1 truncate">
                 <ArrowPathIcon class="w-4 h-4 animate-spin flex-shrink-0" />
                 {{ $t("admin.editpost.actions.publishing") }}
@@ -83,7 +80,7 @@
       </div>
 
       <!-- 选项卡内容 -->
-      <div class="">
+      <div>
         <!-- 基本信息选项卡 -->
         <div v-show="activeTab === 'basic'" class="p-2 md:p-4 space-y-3 md:space-y-6">
           <!-- 基本信息 -->
@@ -93,11 +90,13 @@
             </h2>
             <div class="grid gap-4 md:grid-cols-2">
               <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
+                <label for="edit-title" class="block text-sm font-medium text-foreground mb-2">
                   {{ $t("admin.editpost.fields.title") }}
                   <span class="text-red-500">*</span>
                 </label>
-                <input v-model="form.title" type="text" required :class="[
+                <p v-if="fieldErrors.title" role="alert" id="error-title" class="editor-error">{{ fieldErrors.title }}</p>
+                <input id="edit-title" v-model="form.title" :aria-invalid="!!fieldErrors.title"
+                  :aria-describedby="fieldErrors.title ? 'error-title' : undefined" type="text" required :class="[
                   'w-full rounded-lg border bg-transparent px-3 py-2 text-sm text-foreground placeholder-gray-400 focus:ring-1 transition',
                   titleCharCount > titleMaxChars
                     ? 'border-red-500 dark:border-red-500 focus:outline-none focus:ring-red-500'
@@ -116,12 +115,14 @@
                 </p>
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
+                <label for="edit-slug" class="block text-sm font-medium text-foreground mb-2">
                   {{ $t("admin.editpost.fields.slug") }}
                   <span class="text-red-500">*</span>
                 </label>
+                <p v-if="fieldErrors.slug" role="alert" id="error-slug" class="editor-error">{{ fieldErrors.slug }}</p>
                 <div class="flex flex-col sm:flex-row gap-2">
-                  <input v-model="form.slug" type="text" required
+                  <input id="edit-slug" v-model="form.slug" :aria-invalid="!!fieldErrors.slug"
+                  :aria-describedby="fieldErrors.slug ? 'error-slug' : undefined" type="text" required
                     class="w-full rounded-lg border border-border bg-transparent px-3 py-2 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-500 transition"
                     :placeholder="$t('admin.editpost.placeholders.slug')"
                     @input="form.slug = form.slug.toLowerCase()" />
@@ -148,12 +149,12 @@
             <!-- 媒体资源 -->
             <section class="space-y-4">
               <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">{{
+                <label class="block text-sm font-medium text-foreground mb-2">{{
                   $t("admin.editpost.fields.cover") }}</label>
                 <div class="flex flex-col sm:flex-row gap-4">
                   <!-- 左侧预览区域 -->
                   <div
-                    class="flex-shrink-0 w-full sm:w-48 h-32 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+                    class="flex-shrink-0 w-full sm:w-48 h-32 rounded-lg overflow-hidden border border-border bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
                     <img v-if="form.featuredImage" :src="form.featuredImage"
                       :alt="$t('admin.editpost.placeholders.coverPreview')" class="w-full h-full object-cover" />
                     <span v-else class="text-xs text-gray-400 dark:text-gray-500">
@@ -163,21 +164,21 @@
                   <!-- 右侧输入和上传 -->
                   <div class="flex-1 space-y-2">
                     <input v-model="form.featuredImage" type="url"
-                      class="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-transparent px-3 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-500 transition"
+                      class="w-full rounded-lg border border-border bg-transparent px-3 py-2 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-500 transition"
                       :placeholder="$t('admin.editpost.placeholders.coverUrl')" />
                     <div class="flex flex-wrap gap-2">
                       <button type="button" @click="showMediaSelect = true"
-                        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-sm font-medium">
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-sm font-medium">
                         <PhotoIcon class="w-4 h-4" />
                         {{ $t("admin.editpost.actions.selectMedia") }}
                       </button>
                       <button type="button" @click="clearFeaturedImage" :disabled="!form.featuredImage"
-                        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium">
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium">
                         <XMarkIcon class="w-4 h-4" />
                         {{ $t("admin.editpost.actions.clearCover") }}
                       </button>
                       <label
-                        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-sm font-medium cursor-pointer"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-sm font-medium cursor-pointer"
                         :class="{
                           'opacity-50 cursor-not-allowed': featuredUploading,
                         }">
@@ -198,21 +199,23 @@
             </section>
 
             <div>
-              <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">{{
+              <label for="edit-excerpt" class="block text-sm font-medium text-foreground mb-2">{{
                 $t("admin.editpost.fields.excerpt") }}</label>
-              <textarea v-model="form.excerpt" rows="3" :class="[
-                'w-full rounded-lg border bg-transparent px-3 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:ring-1 transition',
+                <p v-if="fieldErrors.excerpt" role="alert" id="error-excerpt" class="editor-error">{{ fieldErrors.excerpt }}</p>
+              <textarea id="edit-excerpt" v-model="form.excerpt" :aria-invalid="!!fieldErrors.excerpt"
+                  :aria-describedby="fieldErrors.excerpt ? 'error-excerpt' : undefined" rows="3" :class="[
+                'w-full rounded-lg border bg-transparent px-3 py-2 text-sm text-foreground placeholder-gray-400 focus:ring-1 transition',
                 excerptCharCount > excerptMaxChars
                   ? 'border-red-500 dark:border-red-500 focus:outline-none focus:ring-red-500'
-                  : 'border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-primary-500',
+                  : 'border-border focus:outline-none focus:ring-primary-500',
               ]" :placeholder="$t('admin.editpost.placeholders.excerpt')"></textarea>
               <p class="mt-1 text-xs flex items-center justify-between">
-                <span class="text-gray-500 dark:text-gray-400">
+                <span class="text-muted">
                   {{ $t("admin.editpost.hints.excerpt", { max: excerptMaxChars }) }}
                 </span>
                 <span :class="excerptCharCount > excerptMaxChars
                   ? 'text-red-500 dark:text-red-400'
-                  : 'text-gray-500 dark:text-gray-400'
+                  : 'text-muted'
                   ">
                   {{ excerptCharCount }} / {{ excerptMaxChars }}
                 </span>
@@ -221,10 +224,12 @@
           </section>
 
           <section class="space-y-4">
-            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+            <h2 class="text-lg font-semibold text-foreground">
               {{ $t("admin.editpost.access.title") }}
             </h2>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
+            <p class="text-sm text-muted">{{ $t("common.accessHint") }}</p>
+            <p v-if="form.accessType === 'COLUMN' && !form.columnId" role="status" class="editor-error">{{ $t("common.columnRequired") }}</p>
+            <label class="block text-sm font-medium text-foreground mb-2">
               {{ $t("admin.editpost.access.type") }}
             </label>
             <div class="w-full sm:w-64">
@@ -238,7 +243,7 @@
               />
             </div>
             <div v-if="form.accessType === 'COLUMN' || form.accessType === 'FREE'">
-              <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
+              <label class="block text-sm font-medium text-foreground mb-2">
                 {{ $t("admin.editpost.access.selectColumn") }}
               </label>
               <div class="w-full sm:w-64">
@@ -254,7 +259,7 @@
             </div>
             <div v-if="form.accessType !== 'FREE'" class="space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-200">
+                <label class="block text-sm font-medium text-foreground">
                   {{ $t("admin.editpost.access.externalLinks") }}
                 </label>
                 <button type="button"
@@ -264,7 +269,7 @@
                   {{ $t("admin.editpost.access.addExternalLink") }}
                 </button>
               </div>
-              <p class="text-xs text-gray-500 dark:text-gray-400">
+              <p class="text-xs text-muted">
                 {{ $t("admin.editpost.access.externalLinksHint", { max: EXTERNAL_LINK_MAX_COUNT }) }}
               </p>
               <div v-for="(link, index) in form.externalLinks" :key="link.key"
@@ -298,11 +303,11 @@
 
           <!-- 分类和标签 -->
           <section class="space-y-4">
-            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+            <h2 class="text-lg font-semibold text-foreground">
               {{ $t("admin.editpost.sections.categoryTag") }}
             </h2>
             <div>
-              <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">{{
+              <label class="block text-sm font-medium text-foreground mb-2">{{
                 $t("admin.editpost.fields.category") }}</label>
               <div class="flex flex-col sm:flex-row gap-2">
                 <div class="w-full sm:w-52 min-w-0">
@@ -311,7 +316,7 @@
                     class="flex-1 min-w-0" />
                 </div>
                 <button type="button" @click="showNewCategoryDialog = true"
-                  class="px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-sm font-medium flex items-center gap-2 whitespace-nowrap"
+                  class="px-4 py-2 rounded-lg border border-border text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-sm font-medium flex items-center gap-2 whitespace-nowrap"
                   :disabled="!form.languageCode" :title="!form.languageCode
                     ? $t('admin.editpost.tooltips.selectLanguageFirst')
                     : $t('admin.editpost.actions.addCategory')
@@ -322,7 +327,7 @@
               </div>
             </div>
             <div>
-              <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">{{
+              <label class="block text-sm font-medium text-foreground mb-2">{{
                 $t("admin.editpost.fields.tags") }}</label>
               <div class="space-y-2">
                 <div class="flex flex-wrap gap-2">
@@ -342,7 +347,7 @@
                       class="flex-1" @change="(value) => addTag(value)" />
                   </div>
                   <button type="button" @click="showNewTagDialog = true"
-                    class="px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-sm font-medium flex items-center gap-2 whitespace-nowrap"
+                    class="px-4 py-2 rounded-lg border border-border text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-sm font-medium flex items-center gap-2 whitespace-nowrap"
                     :disabled="!form.languageCode" :title="!form.languageCode
                       ? $t('admin.editpost.tooltips.selectLanguageFirst')
                       : $t('admin.editpost.actions.addTag')
@@ -358,20 +363,21 @@
 
         <!-- 正文编辑选项卡 -->
         <div v-show="activeTab === 'content'" class="space-y-2 editpost-editor-wrap">
-          <div>
+          <div id="edit-content" tabindex="-1">
+            <p v-if="fieldErrors.content" role="alert" class="editor-error p-2">{{ fieldErrors.content }} ({{ contentCharCount }})</p>
             <MarkdownEditor ref="markdownEditorRef" v-model="form.content" :height="editorHeight"
               enable-insert-ad enable-insert-free-marker @upload-error="setMessage" />
             <p class="m-1 text-xs flex items-center justify-between gap-3">
               <span class="shrink-0" :class="contentCharCount < contentMinChars ||
                 contentCharCount > contentMaxChars
                 ? 'text-red-500 dark:text-red-400'
-                : 'text-gray-500 dark:text-gray-400'
+                : 'text-muted'
                 ">
                 {{ contentCharCount }} / {{ contentMinChars }}-{{
                   contentMaxChars
                 }}
               </span>
-              <span class="min-w-0 text-right text-gray-500 dark:text-gray-400">
+              <span class="min-w-0 text-right text-muted">
                 {{ $t("admin.editpost.access.markerHint") }}
               </span>
             </p>
@@ -381,36 +387,36 @@
         <!-- SEO 设置选项卡 -->
         <div v-show="activeTab === 'seo'" class="p-2 md:p-4 space-y-3 md:space-y-6">
           <section class="space-y-4">
-            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+            <h2 class="text-lg font-semibold text-foreground">
               {{ $t("admin.editpost.tabs.seo") }}
             </h2>
             <div>
-              <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">{{
+              <label class="block text-sm font-medium text-foreground mb-2">{{
                 $t("admin.editpost.fields.seoTitle") }}</label>
               <input v-model="form.seoTitle" type="text"
-                class="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-transparent px-3 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-500 transition"
+                class="w-full rounded-lg border border-border bg-transparent px-3 py-2 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-500 transition"
                 :placeholder="$t('admin.editpost.placeholders.seoTitle')" />
-              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              <p class="mt-1 text-xs text-muted">
                 {{ $t("admin.editpost.hints.seoTitle", { min: seoTitleMinChars, max: seoTitleMaxChars }) }}
               </p>
             </div>
             <div>
-              <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">{{
+              <label class="block text-sm font-medium text-foreground mb-2">{{
                 $t("admin.editpost.fields.seoDescription") }}</label>
               <textarea v-model="form.seoDescription" rows="3"
-                class="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-transparent px-3 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-500 transition"
+                class="w-full rounded-lg border border-border bg-transparent px-3 py-2 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-500 transition"
                 :placeholder="$t('admin.editpost.placeholders.seoDescription')"></textarea>
-              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              <p class="mt-1 text-xs text-muted">
                 {{ $t("admin.editpost.hints.seoDescription", { min: seoDescMinChars, max: seoDescMaxChars }) }}
               </p>
             </div>
             <div>
-              <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">{{
+              <label class="block text-sm font-medium text-foreground mb-2">{{
                 $t("admin.editpost.fields.seoKeyword") }}</label>
               <input v-model="form.seoKeyword" type="text"
-                class="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-transparent px-3 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-500 transition"
+                class="w-full rounded-lg border border-border bg-transparent px-3 py-2 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-500 transition"
                 :placeholder="$t('admin.editpost.placeholders.seoKeyword')" />
-              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              <p class="mt-1 text-xs text-muted">
                 {{ $t("admin.editpost.hints.seoKeyword") }}
               </p>
             </div>
@@ -418,9 +424,8 @@
         </div>
       </div>
 
-      <Teleport to="body">
         <!-- 新增分类对话框 -->
-        <div v-if="showNewCategoryDialog" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <CommonModal v-if="showNewCategoryDialog" :label="$t('admin.editpost.newCategoryDialog.title')" @dismiss="showNewCategoryDialog = false">
           <div
             class="bg-surface border border-border rounded-lg shadow-xl p-4 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto"
             @click.stop>
@@ -436,6 +441,7 @@
                 <XMarkIcon class="w-5 h-5" />
               </button>
             </div>
+            <p v-if="formMessage.type === 'error' && formMessage.text" role="alert" class="editor-error">{{ formMessage.text }}</p>
             <div class="space-y-4">
               <div>
                 <label class="block text-sm font-medium text-foreground mb-2">
@@ -515,10 +521,10 @@
               </div>
             </div>
           </div>
-        </div>
+        </CommonModal>
 
         <!-- 新增标签对话框 -->
-        <div v-if="showNewTagDialog" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <CommonModal v-if="showNewTagDialog" :label="$t('admin.editpost.newTagDialog.title')" @dismiss="showNewTagDialog = false">
           <div
             class="bg-surface border border-border rounded-lg shadow-xl p-4 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto"
             @click.stop>
@@ -534,6 +540,7 @@
                 <XMarkIcon class="w-5 h-5" />
               </button>
             </div>
+            <p v-if="formMessage.type === 'error' && formMessage.text" role="alert" class="editor-error">{{ formMessage.text }}</p>
             <div class="space-y-4">
               <div>
                 <label class="block text-sm font-medium text-foreground mb-2">
@@ -608,8 +615,7 @@
               </div>
             </div>
           </div>
-        </div>
-      </Teleport>
+        </CommonModal>
 
       <!-- 媒体选择器 -->
       <MediaSelect v-model="showMediaSelect" :multiple="false" :selected="form.featuredImage"
@@ -862,10 +868,12 @@ const titleCharCount = computed(() => (form.title || "").length);
 const excerptCharCount = computed(() => (form.excerpt || "").length);
 const contentCharCount = computed(() => (form.content || "").length);
 
+let messageTimer: ReturnType<typeof setTimeout>;
 const setMessage = (message: string, type: "success" | "error" = "error") => {
+  clearTimeout(messageTimer);
   formMessage.text = message;
   formMessage.type = type;
-  setTimeout(() => {
+  messageTimer = setTimeout(() => {
     formMessage.text = "";
   }, 4000);
 };
@@ -1105,6 +1113,8 @@ watch(
 
 // 处理语言切换
 const handleLanguageChange = async () => {
+  validationRequested.value = false;
+  formMessage.text = "";
   if (!currentLanguageCode.value) return;
 
   // 如果是编辑模式，加载该语言版本的内容（loadArticle 会处理不存在的情况）
@@ -1445,69 +1455,51 @@ const handleFeaturedUpload = async (event: Event) => {
 };
 
 // 顶部保存按钮：只保存数据，不改变状态
+// Both entry points keep the same checks, limits and excerpt normalization.
+const validationRequested = ref(false);
+const fieldErrors = computed(() => {
+  const errors: Partial<Record<"language" | "title" | "slug" | "content" | "excerpt", string>> = {};
+  if (!validationRequested.value) return errors;
+  if (!form.languageCode) errors.language = t("admin.editpost.messages.selectLanguage");
+  if (!form.title) errors.title = t("common.requiredField");
+  else if (titleCharCount.value > titleMaxChars) {
+    errors.title = t("admin.editpost.messages.titleExceedsLimit", { max: titleMaxChars });
+  }
+  if (!form.slug) errors.slug = t("common.requiredField");
+  if (form.excerpt && excerptCharCount.value > excerptMaxChars) {
+    errors.excerpt = t("admin.editpost.messages.excerptExceedsLimit", { max: excerptMaxChars });
+  }
+  if (!form.content) errors.content = t("common.requiredField");
+  else if (contentCharCount.value < contentMinChars) {
+    errors.content = t("admin.editpost.messages.contentTooShort", { min: contentMinChars });
+  } else if (contentCharCount.value > contentMaxChars) {
+    errors.content = t("admin.editpost.messages.contentExceedsLimit", { max: contentMaxChars });
+  }
+  return errors;
+});
+
+function canSave() {
+  if (savingOnly.value || saving.value || loading.value) return false;
+  if (form.languageCode && form.title && form.slug && form.content) normalizeExcerptForSave();
+  validationRequested.value = true;
+  const first = Object.keys(fieldErrors.value)[0];
+  if (!first) {
+    validationRequested.value = false;
+    return true;
+  }
+  formMessage.text = "";
+  activeTab.value = first === "content" ? "content" : "basic";
+  nextTick(() => {
+    const group = document.getElementById("edit-" + first);
+    const field = group?.querySelector<HTMLElement>("button, textarea, [contenteditable=true]") ?? group;
+    field?.focus({ preventScroll: true });
+    group?.scrollIntoView({ block: "center", behavior: "instant" });
+  });
+  return false;
+}
+
 const handleSaveOnly = async () => {
-  // 确保有 languageCode
-  if (!form.languageCode) {
-    setMessage(t("admin.editpost.messages.selectLanguage"));
-    activeTab.value = "basic";
-    return;
-  }
-
-  if (!form.title || !form.slug || !form.content) {
-    setMessage(t("admin.editpost.messages.pleaseFillRequiredFields"));
-    if (!form.title || !form.slug) {
-      activeTab.value = "basic";
-    } else if (!form.content) {
-      activeTab.value = "content";
-    }
-    return;
-  }
-
-  normalizeExcerptForSave();
-
-  // 验证标题字符数
-  const titleCount = titleCharCount.value;
-  if (titleCount > titleMaxChars) {
-    setMessage(
-      t("admin.editpost.messages.titleExceedsLimit", { max: titleMaxChars }),
-    );
-    activeTab.value = "basic";
-    return;
-  }
-
-  // 验证摘要字符数
-  if (form.excerpt) {
-    const excerptCount = excerptCharCount.value;
-    if (excerptCount > excerptMaxChars) {
-      setMessage(
-        t("admin.editpost.messages.excerptExceedsLimit", {
-          max: excerptMaxChars,
-        }),
-      );
-      activeTab.value = "basic";
-      return;
-    }
-  }
-
-  // 验证正文字符数
-  const contentCount = contentCharCount.value;
-  if (contentCount < contentMinChars) {
-    setMessage(
-      t("admin.editpost.messages.contentTooShort", { min: contentMinChars }),
-    );
-    activeTab.value = "content";
-    return;
-  }
-  if (contentCount > contentMaxChars) {
-    setMessage(
-      t("admin.editpost.messages.contentExceedsLimit", {
-        max: contentMaxChars,
-      }),
-    );
-    activeTab.value = "content";
-    return;
-  }
-
+  if (!canSave()) return;
   savingOnly.value = true;
 
   try {
@@ -1560,7 +1552,8 @@ const handleSaveOnly = async () => {
     });
 
     if (response?.c === 200) {
-      setMessage(t("admin.editpost.messages.saveSuccess"), "success");
+      const language = languageOptions.value.find(option => option.value === payload.languageCode);
+      setMessage(t("admin.editpost.messages.saveSuccess") + " · " + (language?.label || payload.languageCode), "success");
 
       // 如果是新建文章，更新 form.id 和 form.contentId
       if (!form.id && response.d?.article) {
@@ -1588,69 +1581,7 @@ const handleSubmit = async (
   publish: boolean,
   options: { stay?: boolean } = {},
 ) => {
-  // 确保有 languageCode
-  if (!form.languageCode) {
-    setMessage(t("admin.editpost.messages.selectLanguage"));
-    activeTab.value = "basic";
-    return;
-  }
-
-  if (!form.title || !form.slug || !form.content) {
-    setMessage(t("admin.editpost.messages.pleaseFillRequiredFields"));
-    // 如果缺少必填项，切换到对应的选项卡
-    if (!form.title || !form.slug) {
-      activeTab.value = "basic";
-    } else if (!form.content) {
-      activeTab.value = "content";
-    }
-    return;
-  }
-
-  normalizeExcerptForSave();
-
-  // 验证标题字符数
-  const titleCount = titleCharCount.value;
-  if (titleCount > titleMaxChars) {
-    setMessage(
-      t("admin.editpost.messages.titleExceedsLimit", { max: titleMaxChars }),
-    );
-    activeTab.value = "basic";
-    return;
-  }
-
-  // 验证摘要字符数
-  if (form.excerpt) {
-    const excerptCount = excerptCharCount.value;
-    if (excerptCount > excerptMaxChars) {
-      setMessage(
-        t("admin.editpost.messages.excerptExceedsLimit", {
-          max: excerptMaxChars,
-        }),
-      );
-      activeTab.value = "basic";
-      return;
-    }
-  }
-
-  // 验证正文字符数
-  const contentCount = contentCharCount.value;
-  if (contentCount < contentMinChars) {
-    setMessage(
-      t("admin.editpost.messages.contentTooShort", { min: contentMinChars }),
-    );
-    activeTab.value = "content";
-    return;
-  }
-  if (contentCount > contentMaxChars) {
-    setMessage(
-      t("admin.editpost.messages.contentExceedsLimit", {
-        max: contentMaxChars,
-      }),
-    );
-    activeTab.value = "content";
-    return;
-  }
-
+  if (!canSave()) return;
   saving.value = true;
   savingAsPublished.value = publish;
 
@@ -1793,12 +1724,12 @@ onMounted(async () => {
 
 <style scoped>
 .editpost-editor-wrap {
-  --editpost-editor-height: min(580px, calc(100dvh - 10rem));
+  --editpost-editor-height: clamp(18rem, calc(100dvh - 16rem), 580px);
 }
 
 @media (min-width: 1024px) {
   .editpost-editor-wrap {
-    --editpost-editor-height: min(800px, calc(100dvh - 10rem));
+    --editpost-editor-height: clamp(20rem, calc(100dvh - 15rem), 800px);
   }
 }
 </style>

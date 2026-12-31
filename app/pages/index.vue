@@ -1,110 +1,49 @@
 <template>
-  <div class="flex gap-6 max-w-7xl mx-auto px-2 md:px-4 py-4 md:py-8">
-    <!-- 左侧固定侧边栏 -->
-    <aside class="hidden lg:block w-64 flex-shrink-0">
-      <div class="sticky top-8 space-y-3 md:space-y-6">
-        <!-- 分类列表 -->
-        <div
-          v-if="categories.length > 0"
-          class="bg-surface text-foreground rounded-xl border border-border p-4"
-        >
-          <div class="relative mb-3">
-            <h3
-              class="text-lg font-semibold text-foreground pr-8"
-            >
-              {{ $t("category.sidebar.title") }}
-            </h3>
-            <NuxtLink
-              v-if="categories.length > 0"
-              :to="localePath(`/category/${categories[0]?.slug}`)"
-              class="absolute top-0 right-0 p-1 rounded-lg text-muted hover:text-foreground hover:bg-surface-muted transition-colors"
-              title="查看全部分类"
-            >
-              <ChevronRightIcon class="w-5 h-5" />
+  <div class="mx-auto max-w-7xl gap-8 px-4 py-5 md:px-6 md:py-8 lg:flex">
+    <aside v-if="categories.length || tags.length" class="mb-5 shrink-0 lg:w-56">
+      <div class="flex flex-wrap gap-3 lg:sticky lg:top-24 lg:block lg:max-h-[calc(100dvh-7rem)] lg:space-y-7 lg:overflow-y-auto">
+        <section v-for="group in groups" :key="group.type" class="min-w-0 flex-1">
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <h2 class="hidden font-semibold lg:block">{{ group.title }}</h2>
+            <button type="button" class="ui-touch flex flex-1 items-center justify-between rounded-lg bg-surface-muted px-3 py-2 text-sm lg:hidden"
+              :aria-expanded="expanded === group.type" :aria-controls="group.type"
+              @click="expanded = expanded === group.type ? '' : group.type">
+              {{ group.title }}<ChevronRightIcon class="h-4 w-4 shrink-0" :class="{ 'rotate-90': expanded === group.type }" />
+            </button>
+            <NuxtLink v-if="group.items[0]" :to="localePath('/' + group.type + '/' + group.items[0].slug)"
+              class="hidden rounded-lg p-2 text-muted hover:bg-surface-muted lg:block"
+              :aria-label="group.items[0].name" :title="group.items[0].name">
+              <ChevronRightIcon class="size-4" />
             </NuxtLink>
           </div>
-          <ul class="sidebar-scroll space-y-2 max-h-[30vh] overflow-y-auto">
-            <li v-for="category in categories" :key="category.slug">
-              <NuxtLink
-                :to="localePath(`/category/${category.slug}`)"
-                class="flex items-center justify-between px-3 py-2 rounded-lg text-sm text-muted hover:bg-surface-muted transition-colors group"
-              >
-                <span class="flex items-center gap-2 flex-1 min-w-0">
-                  <span v-if="category.icon" class="text-base flex-shrink-0">{{
-                    category.icon
-                  }}</span>
-                  <span
-                    v-if="category.color"
-                    class="w-2 h-2 rounded-full flex-shrink-0"
-                    :style="{ backgroundColor: category.color }"
-                  ></span>
-                  <span class="truncate">{{ category.name }}</span>
-                </span>
-                <span
-                  class="ml-2 px-2 py-0.5 rounded text-xs font-medium bg-surface-muted text-muted flex-shrink-0"
-                >
-                  {{ category.count || 0 }}
-                </span>
+          <ul :id="group.type" class="max-h-[35dvh] overflow-y-auto lg:block" :class="{ hidden: expanded !== group.type }">
+            <li v-for="item in group.items" :key="item.slug">
+              <NuxtLink :to="localePath('/' + group.type + '/' + item.slug)"
+                class="ui-touch flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm hover:bg-surface-muted">
+                <span v-if="'icon' in item && item.icon">{{ item.icon }}</span>
+                <span v-if="item.color" class="size-2 shrink-0 rounded-full" :style="{ backgroundColor: item.color }"></span>
+                <span class="min-w-0 flex-1 [overflow-wrap:anywhere]">{{ item.name }}</span>
+                <span class="tabular-nums text-muted">{{ item.count }}</span>
               </NuxtLink>
             </li>
           </ul>
-        </div>
-
-        <!-- 标签列表 -->
-        <div
-          v-if="tags.length > 0"
-          class="bg-surface text-foreground rounded-xl border border-border p-4"
-        >
-          <div class="relative mb-3">
-            <h3
-              class="text-lg font-semibold text-foreground pr-8"
-            >
-              {{ $t("tag.sidebar.title") }}
-            </h3>
-            <NuxtLink
-              v-if="tags.length > 0"
-              :to="localePath(`/tag/${tags[0]?.slug}`)"
-              class="absolute top-0 right-0 p-1 rounded-lg text-muted hover:text-foreground hover:bg-surface-muted transition-colors"
-              title="查看全部标签"
-            >
-              <ChevronRightIcon class="w-5 h-5" />
-            </NuxtLink>
-          </div>
-          <ul class="sidebar-scroll space-y-2 max-h-[40vh] overflow-y-auto">
-            <li v-for="tag in tags" :key="tag.slug">
-              <NuxtLink
-                :to="localePath(`/tag/${tag.slug}`)"
-                class="flex items-center justify-between px-3 py-2 rounded-lg text-sm text-muted hover:bg-surface-muted transition-colors group"
-              >
-                <span class="flex items-center gap-2 flex-1 min-w-0">
-                  <span
-                    v-if="tag.color"
-                    class="w-2 h-2 rounded-full flex-shrink-0"
-                    :style="{ backgroundColor: tag.color }"
-                  ></span>
-                  <span class="truncate">{{ tag.name }}</span>
-                </span>
-                <span
-                  class="ml-2 px-2 py-0.5 rounded text-xs font-medium bg-surface-muted text-muted flex-shrink-0"
-                >
-                  {{ tag.count || 0 }}
-                </span>
-              </NuxtLink>
-            </li>
-          </ul>
-        </div>
+        </section>
       </div>
     </aside>
 
-    <!-- 主内容区域 -->
-    <div class="flex-1 min-w-0">
-      <div v-if="loading" class="text-center py-8 text-muted">
+    <div class="min-w-0 flex-1">
+      <h1 class="border-b border-border pb-3 text-xl font-semibold">{{ $t("common.articleList") }}</h1>
+      <p v-if="loadError || (articlesData && articlesData.c !== 200)" role="alert" class="py-8 text-center">
+        {{ $t("common.requestFailed") }}
+        <button class="ui-link underline" @click="refresh()">{{ $t("common.retry") }}</button>
+      </p>
+      <div v-else-if="loading" role="status" class="text-center py-8 text-muted">
         <ArrowPathIcon class="w-8 h-8 mx-auto mb-2 animate-spin" />
         <p>{{ $t("common.loading") }}</p>
       </div>
       <div
         v-else-if="articles && articles.length > 0"
-        class="space-y-4 md:space-y-6"
+        class="min-w-0"
       >
         <CommonArticleCard
           v-for="article in articles"
@@ -126,7 +65,11 @@
       </div>
 
       <!-- 加载更多指示器 -->
-      <div v-if="loadingMore" class="text-center py-8 text-muted">
+      <p v-if="appendFailed" role="alert" class="py-5 text-center">
+        {{ $t("common.requestFailed") }}
+        <button class="ui-link underline" @click="loadArticles(currentPage + 1, true)">{{ $t("common.retry") }}</button>
+      </p>
+      <div v-else-if="loadingMore" class="text-center py-8 text-muted">
         <ArrowPathIcon class="w-6 h-6 mx-auto mb-2 animate-spin" />
         <p>{{ $t("common.loadMore") }}</p>
       </div>
@@ -169,9 +112,10 @@ const { data: dictionariesData } = await useFetch<{
 
 const pageSize = 10;
 
-const loading = ref(true);
+const appendFailed = ref(false);
+const expanded = ref("");
 // SSR: 使用 await useFetch 加载第一页文章数据
-const { data: articlesData } = await await useFetch<{
+const { data: articlesData, pending: loading, error: loadError, refresh } = await useFetch<{
   c: number;
   m: string;
   d: { articles: any[]; pagination: any };
@@ -182,7 +126,7 @@ const { data: articlesData } = await await useFetch<{
     pageSize,
   })),
 });
-loading.value = false;
+
 
 // SSR: 使用 await useFetch 加载分类和标签统计数据
 const { data: categoryCountsData } = await useFetch<{
@@ -333,10 +277,19 @@ const tags = computed(() => {
     .sort((a, b) => b.count - a.count);
 });
 
+const groups = computed(() => [
+  { type: "category", title: t("category.sidebar.title"), items: categories.value },
+  { type: "tag", title: t("tag.sidebar.title"), items: tags.value },
+].filter(group => group.items.length));
+
+watch(languageCode, () => { appendFailed.value = false; });
+
 // 客户端加载更多文章（用于无限滚动）
 const loadArticles = async (page: number, append: boolean = false) => {
   if (loadingMore.value || loading.value) return;
 
+  const language = languageCode.value;
+  appendFailed.value = false;
   loadingMore.value = true;
 
   try {
@@ -352,6 +305,7 @@ const loadArticles = async (page: number, append: boolean = false) => {
       },
     });
 
+    if (language !== languageCode.value) return;
     if (result.c === 200 && result.d) {
       if (append) {
         allArticles.value.push(...result.d.articles);
@@ -362,9 +316,9 @@ const loadArticles = async (page: number, append: boolean = false) => {
       const pagination = result.d.pagination;
       hasMore.value = pagination.page < pagination.totalPages;
       currentPage.value = pagination.page;
-    }
+    } else appendFailed.value = true;
   } catch (error) {
-    console.error("加载文章失败:", error);
+    if (language === languageCode.value) appendFailed.value = true;
   } finally {
     loadingMore.value = false;
     // 数据加载完成后，重新设置 observer
@@ -398,6 +352,7 @@ const setupInfiniteScroll = () => {
       if (
         entries[0]?.isIntersecting &&
         hasMore.value &&
+        !appendFailed.value &&
         !loadingMore.value &&
         !loading.value
       ) {

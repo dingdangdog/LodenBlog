@@ -54,7 +54,7 @@
         <h2 class="mb-3 ml-2 text-xl font-semibold text-foreground md:mb-6 md:text-2xl">
           {{ $t("column.articles") }}
         </h2>
-        <div v-if="articles.length" class="space-y-4 md:space-y-6">
+        <div v-if="articles.length" class="min-w-0">
           <CommonArticleCard v-for="article in articles" :key="article.id" :article="article" />
         </div>
         <div v-else class="py-12 text-center text-muted">

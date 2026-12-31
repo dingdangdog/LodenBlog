@@ -60,13 +60,13 @@
 
       <div
         v-else-if="mediaList.length"
-        class="max-h-[80vh] overflow-y-auto overflow-x-hidden scroll-smooth"
+        class="min-w-0"
       >
-        <div class="grid grid-cols-3 md:grid-cols-5 lg:grid-cols-7 gap-4 p-2">
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-4 p-2">
           <div
             v-for="media in mediaList"
             :key="media.id"
-            class="group relative bg-surface-muted rounded-lg overflow-hidden border border-border hover:border-blue-500 transition-colors"
+            class="group relative bg-surface-muted rounded-lg overflow-hidden border border-border focus-within:border-primary-600 hover:border-primary-600 transition-colors"
           >
             <!-- 图片预览 -->
             <div class="bg-surface relative overflow-hidden">
@@ -78,32 +78,32 @@
               />
               <!-- 操作按钮 -->
               <div
-                class="absolute bottom-0 left-0 right-0 bg-black bg-opacity-0 group-hover:bg-opacity-70 transition-all flex items-center justify-center gap-2 p-2 opacity-0 group-hover:opacity-100"
+                class="flex flex-wrap items-center justify-around border-y border-border bg-surface text-foreground"
               >
                 <button
                   @click.stop="copyUrl(media)"
-                  class="p-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors"
+                  class="grid size-11 place-items-center rounded-lg hover:bg-surface-muted transition-colors"
                   :title="$t('admin.media.actions.copyUrl')"
                 >
                   <LinkIcon class="w-4 h-4" />
                 </button>
                 <button
                   @click.stop="copyMarkdown(media)"
-                  class="p-2 bg-purple-600 text-white rounded hover:bg-purple-700 transition-colors"
+                  class="grid size-11 place-items-center rounded-lg hover:bg-surface-muted transition-colors"
                   :title="$t('admin.media.actions.copyMarkdown')"
                 >
                   <DocumentTextIcon class="w-4 h-4" />
                 </button>
                 <button
                   @click.stop="editMedia(media)"
-                  class="p-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
+                  class="grid size-11 place-items-center rounded-lg hover:bg-surface-muted transition-colors"
                   :title="$t('admin.media.actions.edit')"
                 >
                   <PencilSquareIcon class="w-4 h-4" />
                 </button>
                 <button
                   @click.stop="deleteMedia(media)"
-                  class="p-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors"
+                  class="grid size-11 place-items-center rounded-lg hover:bg-surface-muted transition-colors text-red-700 dark:text-red-300"
                   :title="$t('admin.media.actions.delete')"
                 >
                   <TrashIcon class="w-4 h-4" />
@@ -134,7 +134,7 @@
 
     <!-- 消息提示 -->
     <div
-      v-if="message.text"
+      v-if="message.text" role="status"
       :class="[
         'fixed top-4 right-4 px-4 py-3 rounded-lg shadow-lg z-50 transition-all',
         messageClass,
@@ -144,15 +144,12 @@
     </div>
 
     <!-- 编辑模态框 -->
-    <Teleport to="body">
-      <div
-        v-if="showEditModal"
-        class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
-      >
+    <CommonModal v-if="showEditModal" :label="$t('admin.media.modal.edit')" @dismiss="showEditModal = false">
         <div
           class="bg-surface text-foreground rounded-2xl p-6 w-full max-w-md mx-4 border border-border"
           @click.stop
         >
+          <p v-if="message.text && message.type === 'error'" role="alert" class="mb-3 text-sm text-red-700 dark:text-red-300">{{ message.text }}</p>
           <h3 class="text-xl font-bold text-foreground mb-4">
             {{ $t("admin.media.modal.edit") }}
           </h3>
@@ -219,8 +216,7 @@
           </div>
           </form>
         </div>
-      </div>
-    </Teleport>
+    </CommonModal>
   </div>
 </template>
 

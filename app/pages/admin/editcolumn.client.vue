@@ -1,8 +1,8 @@
 <template>
   <div class="space-y-4">
-    <div class="overflow-hidden rounded-2xl border border-border bg-surface">
+    <div class="editor-sheet rounded-xl border border-border bg-surface">
       <div
-        v-if="message"
+        v-if="message" role="status"
         class="mx-4 mt-4 rounded-lg p-3 text-sm sm:mx-6"
         :class="messageOk
           ? 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-300'
@@ -12,26 +12,26 @@
       </div>
 
       <div class="overflow-x-auto border-b border-border">
-        <nav class="flex h-11 min-w-0">
+        <nav class="editor-tabs">
           <button
             v-for="item in tabs"
             :key="item.id"
             type="button"
-            class="box-border flex h-11 shrink-0 items-center border-b-2 px-3 text-sm font-medium whitespace-nowrap transition-colors sm:px-5"
+            class="border-b-2" :aria-pressed="activeTab === item.id"
             :class="activeTab === item.id
-              ? 'border-primary-500 text-primary-600'
+              ? 'border-primary-500 text-foreground bg-surface-muted'
               : 'border-transparent text-muted hover:border-border hover:text-foreground'"
             @click="activeTab = item.id"
           >
             <component :is="item.icon" class="h-5 w-5 shrink-0" />
-            <span class="ml-1.5 hidden sm:inline">{{ item.label }}</span>
+            <span class="">{{ item.label }}</span>
           </button>
         </nav>
       </div>
 
-      <div class="border-b border-border px-3 py-2 sm:px-4">
-        <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-          <div class="flex min-w-0 items-center gap-2">
+      <div class="editor-controls border-b border-border bg-surface px-3 py-2 sm:px-4">
+        <div class="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
+          <div class="flex min-w-0 flex-wrap items-center gap-2">
             <div
               v-if="form.isPublished"
               class="inline-flex shrink-0 rounded-md border border-green-200 bg-green-50 px-2.5 py-1 dark:border-green-800 dark:bg-green-900/20"
@@ -41,7 +41,7 @@
                 {{ $t("admin.columns.published") }}
               </span>
             </div>
-            <label class="hidden shrink-0 text-sm font-medium text-foreground md:inline">
+            <label class="text-sm font-medium text-foreground">
               {{ $t("admin.columns.fields.language") }}
             </label>
             <AppSelect
@@ -54,7 +54,7 @@
               @change="loadContent"
             />
           </div>
-          <div class="grid w-full grid-cols-3 gap-2 md:flex md:w-auto md:items-center">
+          <div class="editor-actions flex flex-wrap gap-2">
             <NuxtLink
               :to="localePath('/admin/columns')"
               class="truncate rounded-lg border border-border px-2 py-1.5 text-center text-sm font-medium text-foreground transition-colors hover:bg-surface-muted sm:px-3"

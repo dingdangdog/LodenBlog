@@ -1,16 +1,16 @@
 <template>
-  <div class="space-y-8">
-    <div v-if="message.text" class="mx-6 p-3 rounded-lg text-sm" :class="messageClass">
+  <div class="space-y-4">
+    <div v-if="message.text" role="status" class="p-3 rounded-lg text-sm" :class="messageClass">
       {{ message.text }}
     </div>
 
-    <section class="bg-surface text-foreground rounded-2xl border border-border p-6">
+    <section class="bg-surface text-foreground rounded-xl border border-border p-3 sm:p-5">
       <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <h2 class="text-2xl font-bold text-foreground">
+        <h2 class="text-xl font-semibold text-foreground">
           {{ $t("admin.comment.title") || "评论管理" }}
         </h2>
         <div class="flex flex-wrap items-center gap-3">
-          <select v-model="filterApproved"
+          <select :aria-label="$t('admin.comment.filters.all')" v-model="filterApproved"
             class="rounded-lg border border-border bg-transparent px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary-500">
             <option value="">
               {{ $t("admin.comment.filters.all") || "全部" }}
@@ -22,13 +22,13 @@
               {{ $t("admin.comment.filters.approved") || "已通过" }}
             </option>
           </select>
-          <input v-model="filterSearch" type="text" :placeholder="$t('admin.comment.filters.search') || '搜索内容/作者...'"
-            class="w-48 rounded-lg border border-border bg-transparent px-3 py-2 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-500" />
+          <input :aria-label="$t('common.search')" v-model="filterSearch" type="text" :placeholder="$t('admin.comment.filters.search') || '搜索内容/作者...'"
+            class="min-w-0 w-full sm:w-48 rounded-lg border border-border bg-transparent px-3 py-2 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-500" />
           <button type="button"
             class="p-2 rounded-xl border border-border text-foreground hover:bg-surface-muted transition-colors text-sm font-medium flex items-center gap-2"
             @click="loadComments" :disabled="listLoading">
             <ArrowPathIcon :class="['w-4 h-4', listLoading && 'animate-spin']" />
-            <!-- {{ $t("common.refresh") }} -->
+            {{ $t("common.refresh") }}
           </button>
         </div>
       </div>
@@ -42,8 +42,8 @@
         {{ $t("admin.comment.noData") || "暂无评论" }}
       </div>
 
-      <div v-else class="overflow-x-auto">
-        <table class="w-full">
+      <div v-else class="overflow-x-auto" tabindex="0" role="region" :aria-label="$t('admin.comment.title')">
+        <table class="admin-table w-full">
           <thead>
             <tr class="border-b border-border">
               <th class="text-left py-3 px-4 text-sm font-semibold text-muted">

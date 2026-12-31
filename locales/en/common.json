@@ -63,5 +63,22 @@
   "searchHint": "Press Ctrl+K to search quickly",
   "searchKeywordsHint": "All keywords must match, e.g. Docker, Java backend",
   "toClose": "to close",
-  "noResults": "No articles found"
+  "noResults": "No articles found",
+  "status": "Status",
+  "requestFailed": "Could not load. Please try again.",
+  "retry": "Retry",
+  "noMatches": "No matching articles. Try fewer keywords or filters.",
+  "clearField": "Clear {field}",
+  "topLanguage": "Top language",
+  "bottomLanguage": "Bottom language",
+  "moreActions": "More actions",
+  "backToTop": "Back to top",
+  "languageHint": "Save changes before switching to another language version.",
+  "accessHint": "Changing access or column also saves other edits to this article once validation passes.",
+  "columnRequired": "Select a column. Changes have not been saved.",
+  "unavailable": "Unavailable",
+  "requiredField": "This field is required",
+  "newWindow": "Opens in a new window",
+  "chooseOption": "Select an option",
+  "resultsCount": "Articles found: {count}"
 }

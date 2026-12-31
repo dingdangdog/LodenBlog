@@ -1,7 +1,7 @@
 <template>
   <div class="container mx-auto px-2 md:px-4 py-4 md:py-8 max-w-4xl">
     <!-- 用户信息卡片 -->
-    <div class="bg-surface text-foreground rounded-lg shadow-md p-6 mb-6 border border-border">
+    <div class="bg-surface text-foreground rounded-lg p-4 sm:p-6 mb-6 border border-border">
       <div class="flex gap-6 mb-4">
         <!-- 头像 -->
         <div class="relative flex-shrink-0">
@@ -52,7 +52,7 @@
                   v-model="editingName"
                   type="text"
                   ref="nameInputRef"
-                  class="text-xl font-bold px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                  class="text-xl font-bold px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 dark:bg-gray-700 dark:text-white"
                   @keyup.enter="handleSaveName"
                   @keyup.esc="handleCancelEditName"
                 />
@@ -117,13 +117,13 @@
       <!-- 编辑表单 -->
       <form @submit.prevent="handleUpdate" class="space-y-4">
         <div
-          v-if="errorMessage"
+          v-if="errorMessage" role="alert"
           class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded"
         >
           {{ errorMessage }}
         </div>
         <div
-          v-if="successMessage"
+          v-if="successMessage" role="status"
           class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded"
         >
           {{ successMessage }}
@@ -156,7 +156,7 @@
             v-model="form.bio"
             rows="4"
             :placeholder="$t('profile.bioPlaceholder')"
-            class="w-full px-4 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-surface text-foreground"
+            class="w-full px-4 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 bg-surface text-foreground"
           ></textarea>
         </div>
 

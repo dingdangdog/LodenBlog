@@ -4,15 +4,22 @@
     <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface text-foreground">
       <!-- 选项卡导航 -->
       <div class="shrink-0 overflow-x-auto border-b border-border">
-        <nav class="flex -mb-px min-w-0">
-          <button v-for="tab in TABS" :key="tab.key" type="button" @click="setTab(tab.key)"
-            class="flex items-center flex-shrink-0 px-3 sm:px-6 py-4 text-sm font-medium border-b-2 transition-colors whitespace-nowrap"
+        <label class="flex flex-wrap items-center gap-2 p-3 text-sm font-medium xl:hidden">
+          {{ $t("admin.settings.title") }}
+          <select class="ui-touch min-w-0 max-w-full flex-1 rounded-lg border border-border bg-surface px-3 py-2"
+            :value="activeTab" @change="changeTab">
+            <option v-for="tab in TABS" :key="tab.key" :value="tab.key">{{ $t(tab.label) }}</option>
+          </select>
+        </label>
+        <nav class="hidden flex-wrap xl:flex" :aria-label="$t('admin.settings.title')">
+          <button v-for="tab in TABS" :key="tab.key" type="button" :aria-pressed="activeTab === tab.key" @click="setTab(tab.key)"
+            class="flex items-center px-3 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap"
             :class="activeTab === tab.key
-              ? 'border-primary-500 text-primary-600'
+              ? 'border-primary-500 text-foreground bg-surface-muted'
               : 'border-transparent text-muted hover:text-foreground hover:border-border'
               ">
             <component :is="tab.icon" class="w-5 h-5 flex-shrink-0" />
-            <span class="ml-2" :class="activeTab === tab.key ? 'inline' : 'hidden sm:inline'">
+            <span class="ml-2">
               {{ $t(tab.label) }}
             </span>
           </button>
@@ -20,7 +27,7 @@
       </div>
 
       <!-- 表单内容：主题管理收紧内边距；AI 列表铺满剩余高度，由表格自己滚动 -->
-      <div class="min-h-0 flex-1" :class="contentPaneClass">
+      <div ref="settingsPane" class="min-h-0 flex-1" :class="contentPaneClass">
         <!-- 站点设置选项卡 -->
         <SystemSiteSettings v-show="activeTab === 'site'" />
 
@@ -117,6 +124,14 @@ const route = useRoute();
 const router = useRouter();
 
 const activeTab = ref<TabKey>(parseTabQuery(route.query.tab) ?? DEFAULT_TAB);
+
+const settingsPane = ref<HTMLElement>();
+watch(activeTab, () => settingsPane.value?.scrollTo(0, 0), { flush: "post" });
+
+function changeTab(event: Event) {
+  const tab = (event.target as HTMLSelectElement).value;
+  if (isValidTab(tab)) setTab(tab);
+}
 
 const contentPaneClass = computed(() => {
   if (activeTab.value === "ai") {

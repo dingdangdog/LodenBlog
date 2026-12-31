@@ -2,7 +2,7 @@
   <div class="container mx-auto px-2 md:px-4 py-4 md:py-8 max-w-6xl min-h-full">
     <!-- 分类列表 -->
     <div class="mb-8">
-      <h2 class="text-xl font-semibold mb-4 text-gray-900 dark:text-white">
+      <h2 class="text-xl font-semibold mb-4 text-foreground">
         {{ $t("category.title") }}
       </h2>
       <div class="flex flex-wrap gap-2">
@@ -10,8 +10,8 @@
           :class="[
             'px-4 py-2 rounded-lg text-sm font-medium transition-all',
             currentCategorySlug === category.slug
-              ? 'bg-blue-600 text-white shadow-md'
-              : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-900/50',
+              ? 'ui-selected'
+              : 'bg-surface-muted text-foreground hover:underline',
           ]">
           {{ category.name }}
           <span v-if="category.count !== undefined" class="text-xs opacity-75 ml-1">({{ category.count }})</span>
@@ -24,7 +24,7 @@
       <ArrowPathIcon class="w-8 h-8 mx-auto mb-2 animate-spin" />
       <p>{{ $t("common.loading") }}</p>
     </div>
-    <div v-else-if="articles && articles.length > 0" class="space-y-6">
+    <div v-else-if="articles && articles.length > 0" class="min-w-0">
       <CommonArticleCard v-for="article in articles" :key="article.id" :article="article" :category-name="article.categorySlug
         ? getCategoryName(article.categorySlug)
         : undefined

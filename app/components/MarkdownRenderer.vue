@@ -12,32 +12,33 @@
 
   <!-- 渲染完成后显示 markdown 渲染结果 -->
   <div v-else ref="previewContainerRef" class="relative">
-    <!-- 桌面端目录（右侧固定，不随主内容滚动） -->
-    <aside v-if="shouldShowCatalog" class="hidden 2xl:block fixed right-4 top-24 z-30 w-72"
+    <aside v-if="shouldShowCatalog" class="catalog-rail hidden xl:block"
       :aria-label="$t('article.toc')">
       <div
-        class="catalog-panel rounded-xl border border-border bg-surface/90 text-foreground backdrop-blur-sm shadow-xl">
+        class="catalog-panel sticky top-24 border-l border-border text-foreground">
         <div class="px-4 py-3 border-b border-border text-sm font-semibold">
           {{ $t("article.toc") }}
         </div>
-        <div class="catalog-scroll-area overflow-y-auto">
-          <MdCatalog :editorId="id" :scrollElement="scrollElement" :theme="editorTheme" />
+        <div v-catalog-keys class="catalog-scroll-area overflow-y-auto" @keydown="onCatalogKey">
+          <MdCatalog :editorId="id" :scrollElement="scrollElement" :theme="editorTheme"
+            :offset-top="96" :on-click="goToHeading" />
         </div>
       </div>
     </aside>
 
     <!-- 移动端目录按钮 -->
-    <button v-if="shouldShowCatalog" type="button"
-      class="2xl:hidden fixed right-4 top-32 z-40 inline-flex items-center gap-2 rounded-full bg-primary-600 text-white px-4 py-2 shadow-lg hover:bg-primary-700 transition-colors"
-      @click="isMobileCatalogOpen = true" :aria-label="$t('article.openToc')">
-      <Bars3Icon class="w-5 h-5" />
-      <!-- <span class="text-sm font-medium">{{ $t("article.toc") }}</span> -->
-    </button>
+    <div v-if="shouldShowCatalog" class="catalog-toolbar sticky z-30 mb-4 bg-background py-1 xl:hidden">
+      <button type="button" aria-haspopup="dialog" :aria-expanded="isMobileCatalogOpen"
+        class="ui-touch inline-flex items-center gap-2 rounded-lg border border-border bg-surface text-foreground px-3 py-2 hover:bg-surface-muted"
+        @click="isMobileCatalogOpen = true" :aria-label="$t('article.openToc')">
+        <Bars3Icon class="w-5 h-5" />
+        <span class="text-sm font-medium">{{ $t("article.toc") }}</span>
+      </button>
+    </div>
 
     <!-- 移动端目录抽屉 -->
-    <div v-if="shouldShowCatalog && isMobileCatalogOpen" class="2xl:hidden fixed inset-0 z-50" role="dialog"
-      aria-modal="true" :aria-label="$t('article.toc')">
-      <div class="absolute inset-0 bg-black/40" @click="closeMobileCatalog"></div>
+    <CommonModal v-if="shouldShowCatalog && isMobileCatalogOpen" class="toc-dialog"
+      :label="$t('article.toc')" backdrop-dismiss @dismiss="closeMobileCatalog">
       <aside
         class="absolute right-0 top-0 h-full w-[86vw] max-w-sm bg-surface text-foreground border-l border-border shadow-2xl flex flex-col">
         <div class="px-4 py-3 border-b border-border flex items-center justify-between">
@@ -48,11 +49,12 @@
             <XMarkIcon class="w-5 h-5" />
           </button>
         </div>
-        <div class="flex-1 overflow-y-auto px-2 py-2" @click="handleMobileCatalogClick">
-          <MdCatalog :editorId="id" :scrollElement="scrollElement" :theme="editorTheme" />
+        <div v-catalog-keys class="flex-1 overflow-y-auto px-2 py-2" @keydown="onCatalogKey">
+          <MdCatalog :editorId="id" :scrollElement="scrollElement" :theme="editorTheme"
+            :offset-top="96" :on-click="goToHeading" />
         </div>
       </aside>
-    </div>
+    </CommonModal>
 
     <MdPreview :id="id" :modelValue="previewContent" preview-theme="github" code-theme="github" :theme="editorTheme"
       @onRemount="handlePreviewRemount" />
@@ -90,7 +92,7 @@ const loading = ref(true);
 const themeStore = useThemeStore();
 const editorTheme = computed(() => (themeStore.isDark ? "dark" : "light"));
 
-const id = "preview-only";
+const id = "preview-" + useId();
 const scrollElement = ref<HTMLElement>();
 const isMobileCatalogOpen = ref(false);
 const previewContainerRef = ref<HTMLElement | null>(null);
@@ -131,12 +133,52 @@ const closeMobileCatalog = () => {
   isMobileCatalogOpen.value = false;
 };
 
-const handleMobileCatalogClick = (event: MouseEvent) => {
-  const target = event.target as HTMLElement | null;
-  if (target?.closest("a")) {
-    closeMobileCatalog();
-  }
+// MdCatalog renders nested divs and stops click propagation on each entry.
+const catalogObservers = new WeakMap<HTMLElement, MutationObserver>();
+const vCatalogKeys = {
+  mounted(container: HTMLElement) {
+    const enhance = () => {
+      container.querySelectorAll<HTMLElement>(".md-editor-catalog-link > span").forEach(label => {
+        label.tabIndex = 0;
+        label.setAttribute("role", "button");
+      });
+    };
+    enhance();
+    const observer = new MutationObserver(enhance);
+    observer.observe(container, { childList: true, subtree: true });
+    catalogObservers.set(container, observer);
+  },
+  unmounted(container: HTMLElement) {
+    catalogObservers.get(container)?.disconnect();
+    catalogObservers.delete(container);
+  },
 };
+
+function onCatalogKey(event: KeyboardEvent) {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  const label = event.target as HTMLElement;
+  if (!label.matches(".md-editor-catalog-link > span")) return;
+  event.preventDefault();
+  label.click();
+}
+
+async function goToHeading(event: MouseEvent, item: { index: number }) {
+  const headings = previewContainerRef.value?.querySelectorAll<HTMLElement>(
+    ".md-editor-preview :is(h1,h2,h3,h4,h5,h6)",
+  );
+  // Catalog indexes are one-based. Scope the lookup to this preview, even for duplicate titles.
+  const heading = headings?.[item.index - 1];
+  if (!heading) return;
+  event.preventDefault();
+  closeMobileCatalog();
+  await nextTick();
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView({
+    block: "start",
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+  });
+}
 
 const { scheduleRender, observeAndRender, isEnabled: adsEnabled } =
   useArticleAds();
@@ -204,20 +246,14 @@ watch(
   },
 );
 
-watch(
-  () => isMobileCatalogOpen.value,
-  (open) => {
-    if (!process.client) return;
-    document.body.style.overflow = open ? "hidden" : "";
-  },
-);
-
-onBeforeUnmount(() => {
-  stopArticleAdsObserver();
-  if (process.client) {
-    document.body.style.overflow = "";
-  }
+onMounted(() => {
+  const wide = window.matchMedia("(min-width: 1280px)");
+  const closeOnWide = () => { if (wide.matches) closeMobileCatalog(); };
+  wide.addEventListener("change", closeOnWide);
+  onUnmounted(() => wide.removeEventListener("change", closeOnWide));
 });
+
+onBeforeUnmount(stopArticleAdsObserver);
 </script>
 
 <style scoped>
@@ -246,6 +282,50 @@ onBeforeUnmount(() => {
   word-wrap: break-word;
 }
 
+.catalog-toolbar {
+  top: var(--ui-header-height);
+  transition: top .3s ease-in-out;
+}
+:global(body:has(.site-header.-translate-y-full) .catalog-toolbar) {
+  top: 0;
+}
+
+.catalog-rail {
+  position: absolute;
+  inset-block: 0;
+  left: calc(100% + 2rem);
+  width: 14rem;
+}
+:global(.ui-modal.toc-dialog[open]) {
+  padding: 0;
+  justify-content: flex-end;
+  align-items: stretch;
+}
+:deep(.md-editor-preview-wrapper) { padding: 0; }
+:deep(.md-editor-preview) {
+  color: rgb(var(--color-foreground));
+  font-size: 1.125rem;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+:deep(.md-editor-preview p), :deep(.md-editor-preview li) {
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+:deep(.md-editor-preview :is(h1,h2,h3,h4,h5,h6)) {
+  color: inherit;
+  scroll-margin-top: calc(var(--ui-header-height) + 4.5rem);
+}
+:deep(.md-editor-preview a) { color: var(--ui-link); text-decoration: underline; text-underline-offset: .2em; }
+:deep(.md-editor-preview table), :deep(.md-editor-preview pre) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+:deep(.md-editor-preview table) { display: block; }
+@media (max-width: 799px) {
+  :deep(.md-editor-preview) { font-size: 1.0625rem; line-height: 1.8; }
+}
 .catalog-panel {
   max-height: calc(100vh - 7rem);
 }
@@ -272,7 +352,10 @@ onBeforeUnmount(() => {
   background-color: var(--md-bk-color-outstand);
 }
 
-:deep(.md-editor-catalog-link span) {
+:deep(.md-editor-catalog-link > span) {
+  display: block;
+  padding-block: .375rem;
+  overflow-wrap: anywhere;
   color: inherit;
 }
 

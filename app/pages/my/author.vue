@@ -1,7 +1,7 @@
 <template>
   <div class="container mx-auto px-2 md:px-4 py-4 md:py-8 max-w-4xl">
     <!-- 创作者信息卡片 -->
-    <div class="bg-surface text-foreground rounded-lg shadow-md p-6 mb-6 border border-border">
+    <div class="bg-surface text-foreground rounded-lg p-4 sm:p-6 mb-6 border border-border">
       <div class="flex gap-6 mb-4">
         <!-- 创作者头像 -->
         <div class="relative flex-shrink-0">
@@ -70,7 +70,7 @@
           <button
             type="button"
             @click="handleSyncFromUser"
-            class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
+            class="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 transition-colors text-sm font-medium flex items-center gap-2"
           >
             <ArrowPathIcon class="w-4 h-4" />
             {{ $t("admin.profile.creator.sync") }}
@@ -105,7 +105,7 @@
               v-model="creatorForm.key"
               type="text"
               :placeholder="$t('admin.profile.creator.keyPlaceholder')"
-              class="w-full px-4 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-surface text-foreground"
+              class="w-full px-4 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 bg-surface text-foreground"
               pattern="[a-zA-Z_]+"
               @input="(e) => { const v = (e.target as HTMLInputElement).value; creatorForm.key = v.replace(/[^a-zA-Z_]/g, ''); (e.target as HTMLInputElement).value = creatorForm.key; }"
             />
@@ -124,7 +124,7 @@
               v-model="creatorForm.penName"
               type="text"
               required
-              class="w-full px-4 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-surface text-foreground"
+              class="w-full px-4 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 bg-surface text-foreground"
             />
           </div>
         </div>
@@ -139,7 +139,7 @@
             v-model="creatorForm.bio"
             rows="4"
             :placeholder="$t('admin.profile.creator.bioPlaceholder')"
-            class="w-full px-4 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-surface text-foreground"
+            class="w-full px-4 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 bg-surface text-foreground"
           ></textarea>
         </div>
 

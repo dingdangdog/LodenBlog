@@ -1,6 +1,6 @@
 <template>
   <div
-    class="relative isolate min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-background text-foreground"
+    class="relative isolate min-h-screen overflow-x-clip flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-background text-foreground"
   >
     <div class="pointer-events-none absolute inset-0">
       <div class="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-primary-500/10 blur-3xl"></div>
@@ -10,16 +10,19 @@
     <div class="relative z-10 max-w-2xl w-full">
       <!-- 步骤指示器 -->
       <div class="mb-8">
+        <div class="mb-3 text-center text-sm font-semibold md:hidden" role="status">
+          {{ currentStep + 1 }} / {{ steps.length }} · {{ $t("setup.steps." + steps[currentStep]?.key) }}
+        </div>
         <div class="flex items-center justify-center">
           <div
-            v-for="(step, index) in steps"
+            v-for="(step, index) in steps" :aria-current="currentStep === index ? 'step' : undefined"
             :key="index"
             class="flex items-center"
           >
             <div class="flex flex-col items-center">
               <div
                 :class="[
-                  'w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold transition-all',
+                  'size-7 sm:size-10 rounded-full flex items-center justify-center text-sm font-semibold transition-all',
                   currentStep > index
                     ? 'bg-green-500 text-white'
                     : currentStep === index
@@ -31,7 +34,7 @@
                 <span v-else>{{ index + 1 }}</span>
               </div>
               <span
-                class="mt-2 text-xs font-medium text-muted"
+                class="mt-2 hidden text-xs font-medium text-muted md:block"
               >
                 {{ $t(`setup.steps.${step.key}`) }}
               </span>
@@ -39,7 +42,7 @@
             <div
               v-if="index < steps.length - 1"
               :class="[
-                'w-16 h-1 mx-2 transition-all',
+                'w-2 md:w-8 h-1 mx-1 transition-all',
                 currentStep > index ? 'bg-green-500' : 'bg-surface-muted',
               ]"
             ></div>
@@ -48,7 +51,7 @@
       </div>
 
       <!-- 内容区域 -->
-      <div class="bg-surface text-foreground rounded-2xl shadow-xl p-8 border border-border">
+      <div class="bg-surface text-foreground rounded-2xl shadow-sm p-4 sm:p-8 border border-border">
         <div
           v-if="errorMessage"
           class="mb-6 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-red-700 dark:text-red-300"

@@ -1,6 +1,6 @@
 <template>
   <div class="max-w-4xl mx-auto px-4 py-8">
-    <div class="bg-surface rounded-xl border border-border p-6 md:p-8">
+    <div class="min-w-0">
       <h1 class="text-3xl font-bold text-foreground mb-2">
         {{ $t("links.title") }}
       </h1>
@@ -19,7 +19,7 @@
 
       <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <a v-for="link in payload.list" :key="link.id" :href="link.url" target="_blank" rel="noopener noreferrer"
-          class="flex items-start gap-4 p-4 rounded-xl border border-border bg-surface-muted/50 hover:border-primary-500/50 hover:bg-primary-500/5 dark:hover:bg-primary-500/10 transition-colors text-left">
+          class="group flex items-start gap-4 p-4 rounded-xl border border-border bg-surface-muted/50 hover:border-primary-500/50 hover:bg-primary-500/5 dark:hover:bg-primary-500/10 transition-colors text-left">
           <img v-if="link.icon" :src="link.icon" :alt="link.name"
             class="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
           <div v-else
@@ -27,8 +27,8 @@
             {{ (link.name || "").charAt(0).toUpperCase() }}
           </div>
           <div class="min-w-0 flex-1">
-            <div class="font-semibold text-foreground truncate">
-              {{ link.name }}
+            <div class="font-semibold text-foreground break-words group-hover:underline">
+              {{ link.name }} <span aria-hidden="true">↗</span><span class="sr-only">{{ $t("common.newWindow") }}</span>
             </div>
             <p v-if="link.description" class="text-sm text-muted line-clamp-2 mt-0.5">
               {{ link.description }}

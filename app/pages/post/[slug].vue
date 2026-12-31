@@ -1,58 +1,39 @@
 <template>
-  <div class="container mx-auto px-2 md:px-4 py-4 md:py-8" :class="isDualLanguageMode ? 'max-w-full' : 'max-w-4xl'">
-    <!-- 双语言模式切换按钮 -->
-    <div v-if="canToggleDualLanguageMode" class="mb-4 flex justify-end">
-      <button @click="toggleDualLanguageMode"
-        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors" :class="isDualLanguageMode
-            ? 'bg-primary-600 text-white hover:bg-primary-700'
-            : 'bg-surface-muted text-foreground hover:bg-surface'
-          ">
-        <ArrowsRightLeftIcon v-if="!isDualLanguageMode" class="w-5 h-5" />
-        <XMarkIcon v-else class="w-5 h-5" />
-        <span>
-          {{
-            isDualLanguageMode
-              ? $t("article.exitDualLanguageMode")
-              : $t("article.dualLanguageMode")
-          }}
-        </span>
-      </button>
-    </div>
-
-    <!-- 双语言模式 -->
-    <div v-if="isDualLanguageMode && canToggleDualLanguageMode" class="fixed inset-0 z-50 bg-surface flex flex-col">
-      <!-- 顶部工具栏 -->
-      <div class="flex items-center justify-between px-4 py-3 border-b border-border bg-surface">
-        <h2 class="text-lg font-semibold text-foreground">
-          {{ $t("article.dualLanguageMode") }}
-        </h2>
-        <button @click="toggleDualLanguageMode"
-          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-primary-600 text-white hover:bg-primary-700 transition-colors">
-          <XMarkIcon class="w-5 h-5" />
-          <span>{{ $t("article.exitDualLanguageMode") }}</span>
+  <div class="reading-page mx-auto min-w-0">
+    <CommonModal v-if="isDualLanguageMode && canToggleDualLanguageMode" class="dual-view"
+      :label="$t('article.dualLanguageMode')" @dismiss="toggleDualLanguageMode">
+      <div class="dual-bar">
+        <h2 class="font-semibold">{{ $t("article.dualLanguageMode") }}</h2>
+        <button type="button" autofocus @click="toggleDualLanguageMode"
+          class="flex items-center gap-2 rounded-lg bg-surface-muted px-3 py-2 text-sm font-medium hover:underline">
+          <XMarkIcon class="h-5 w-5 shrink-0" />{{ $t("article.exitDualLanguageMode") }}
         </button>
       </div>
-
-      <!-- 文章阅读区域（全屏） -->
-      <div class="flex min-h-0 flex-1 items-stretch justify-center gap-4 overflow-hidden px-4 lg:gap-6">
-        <DualLanguageArticlePanel :slug="slug" :label="$t('article.leftLanguage')"
+      <div class="dual-panes">
+        <DualLanguageArticlePanel :slug="slug" :label="$t(stacked ? 'common.topLanguage' : 'article.leftLanguage')"
           :initial-language="leftLanguageDefault" :sync-scroll="true" :is-left="true" :other-panel-ref="rightPanelRef"
-          ref="leftPanelRef" class="min-h-0 min-w-0 flex-1 self-stretch" />
-        <DualLanguageArticlePanel :slug="slug" :label="$t('article.rightLanguage')"
+          ref="leftPanelRef" />
+        <DualLanguageArticlePanel :slug="slug" :label="$t(stacked ? 'common.bottomLanguage' : 'article.rightLanguage')"
           :initial-language="rightLanguageDefault" :sync-scroll="true" :is-left="false" :other-panel-ref="leftPanelRef"
-          ref="rightPanelRef" class="min-h-0 min-w-0 flex-1 self-stretch" />
+          ref="rightPanelRef" />
       </div>
-    </div>
+    </CommonModal>
 
-    <!-- 单语言模式 -->
-    <div v-else>
+    <div>
       <div v-if="loading" class="text-center py-8 text-muted">
         {{ $t("common.loading") }}
       </div>
       <ReadArticle v-else-if="currentLanguageArticle" :article="currentLanguageArticle" :category-name="categoryName"
         :tag-names="tagNames" :formatted-date="formatDate(currentLanguageArticle.createdAt)" :show-toc="true"
         :article-base-id="currentLanguageArticle.id" :bookmarked="articleBookmarked" :is-logged-in="!!session?.user"
-        @update:bookmarked="articleBookmarked = $event" />
+        @update:bookmarked="articleBookmarked = $event">
+        <template #tools>
+          <button v-if="canToggleDualLanguageMode" type="button" @click="toggleDualLanguageMode"
+            class="ui-touch ui-link inline-flex items-center gap-2 rounded-lg bg-surface-muted px-3 py-2 text-sm font-medium">
+            <ArrowsRightLeftIcon class="h-4 w-4 shrink-0" />{{ $t("article.dualLanguageMode") }}
+          </button>
+        </template>
+      </ReadArticle>
       <div v-else-if="showLanguageSwitchHint" class="text-center py-8 space-y-4">
         <p class="text-muted">
           {{ $t("article.currentLanguageVersionUnavailable") }}
@@ -100,6 +81,14 @@ const languageCode = computed(() => locale.value || "zh");
 
 // 双语言模式相关
 const isDualLanguageMode = ref(false);
+const stacked = ref(false);
+onMounted(() => {
+  const query = window.matchMedia("(width < 800px)");
+  const update = () => { stacked.value = query.matches; };
+  update();
+  query.addEventListener("change", update);
+  onUnmounted(() => query.removeEventListener("change", update));
+});
 const leftPanelRef = ref<InstanceType<typeof DualLanguageArticlePanel> | null>(
   null,
 );
@@ -164,7 +153,12 @@ const { data: bookmarkCheckData } = await useFetch<{ c: number; d?: { bookmarked
     watch: [session, articleBaseIdForBookmark],
   }
 );
-const articleBookmarked = computed(() => bookmarkCheckData.value?.d?.bookmarked ?? false);
+const articleBookmarked = computed({
+  get: () => bookmarkCheckData.value?.d?.bookmarked ?? false,
+  set: (value: boolean) => {
+    if (bookmarkCheckData.value?.d) bookmarkCheckData.value.d.bookmarked = value;
+  },
+});
 
 const availableTranslations = computed(() => {
   const translations = article.value?.availableTranslations || [];
@@ -441,3 +435,46 @@ watch(
   { immediate: true },
 );
 </script>
+
+<style>
+.reading-page {
+  padding: clamp(1.5rem, 4vw, 4rem) clamp(1rem, 3vw, 2rem);
+  max-width: 48rem;
+}
+.ui-modal.dual-view[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  background: rgb(var(--color-surface));
+  padding: 0;
+}
+.dual-bar {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgb(var(--color-border));
+  padding: .625rem clamp(.875rem, 2vw, 2rem);
+}
+.dual-panes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1px;
+  background: rgb(var(--color-border));
+  min-height: 0;
+  overflow: auto;
+}
+@media (width < 800px) {
+  .dual-panes {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(11rem, 1fr));
+  }
+  .dual-bar { padding-block: .375rem; }
+}
+@media (max-height: 420px) {
+  .ui-modal.dual-view[open] { grid-template-rows: auto minmax(11rem, 1fr); }
+}
+</style>

@@ -1,24 +1,20 @@
 <template>
   <!-- 媒体选择器弹窗 -->
-  <Teleport to="body">
-    <div
-      v-if="visible"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
-    >
+  <CommonModal v-if="visible" :label="$t('admin.media.selectTitle')" @dismiss="handleCancel">
       <div
         class="bg-surface text-foreground border border-border rounded-2xl shadow-xl w-full max-w-4xl mx-4 max-h-[90vh] flex flex-col"
         @click.stop
       >
         <!-- 头部 -->
         <div
-          class="flex items-center justify-between p-6 border-b border-border"
+          class="flex flex-wrap gap-2 items-center justify-between p-3 sm:p-6 border-b border-border"
         >
           <h3 class="text-xl font-bold text-foreground">
             {{ $t("admin.media.selectTitle") }}
           </h3>
           <button
             type="button"
-            @click="handleCancel"
+            :aria-label="$t('common.toClose')" @click="handleCancel"
             class="text-muted hover:text-foreground transition-colors"
           >
             <XMarkIcon class="w-6 h-6" />
@@ -26,24 +22,28 @@
         </div>
 
         <!-- 内容区域 -->
-        <div class="flex-1 overflow-y-auto p-6">
+        <div class="flex-1 overflow-y-auto p-3 sm:p-6">
           <!-- 加载状态 -->
           <div v-if="loading" class="text-center py-12 text-muted">
             {{ $t("common.loading") }}
           </div>
 
+          <p v-else-if="loadFailed" role="alert" class="py-8 text-center">
+            {{ $t("common.requestFailed") }}
+            <button class="ui-link underline" @click="loadMedia">{{ $t("common.retry") }}</button>
+          </p>
           <!-- 媒体列表 -->
           <div
             v-else-if="mediaList.length"
-            class="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"
+            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"
           >
-            <div
+            <button type="button" :aria-pressed="isSelected(media.url)" :aria-label="media.originalName"
               v-for="media in mediaList"
               :key="media.id"
               class="group relative bg-surface-muted rounded-lg overflow-hidden border-2 transition-all cursor-pointer"
               :class="
                 isSelected(media.url)
-                  ? 'border-blue-500 dark:border-blue-400 ring-2 ring-blue-500 dark:ring-blue-400'
+                  ? 'border-primary-600 ring-2 ring-primary-600 dark:ring-blue-400'
                   : 'border-border hover:border-blue-300 dark:hover:border-blue-600'
               "
               @click="toggleSelect(media.url)"
@@ -51,7 +51,7 @@
               <!-- 选中标记 -->
               <div
                 v-if="isSelected(media.url)"
-                class="absolute top-2 right-2 z-10 bg-blue-500 text-white rounded-full p-1"
+                class="absolute top-2 right-2 z-10 bg-primary-600 text-white rounded-full p-1"
               >
                 <CheckIcon class="w-4 h-4" />
               </div>
@@ -77,7 +77,7 @@
                   {{ media.originalName }}
                 </p>
               </div>
-            </div>
+            </button>
           </div>
 
           <!-- 空状态 -->
@@ -88,7 +88,7 @@
 
         <!-- 底部操作栏 -->
         <div
-          class="flex items-center justify-between p-6 border-t border-border"
+          class="flex flex-wrap gap-2 items-center justify-between p-3 sm:p-6 border-t border-border"
         >
           <div class="text-sm text-muted">
             <span v-if="multiple">
@@ -114,15 +114,14 @@
               type="button"
               @click="handleConfirm"
               :disabled="selectedUrls.length === 0"
-              class="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+              class="px-4 py-2 rounded-lg bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
             >
               {{ $t("admin.media.actions.confirm") || "确定" }}
             </button>
           </div>
         </div>
       </div>
-    </div>
-  </Teleport>
+  </CommonModal>
 </template>
 
 <script setup lang="ts">
@@ -200,12 +199,14 @@ watch(visible, (newVal) => {
 });
 
 // 加载媒体列表
+const loadFailed = ref(false);
 const loadMedia = async () => {
+  loadFailed.value = false;
   try {
     loading.value = true;
     mediaList.value = await api.get<Media[]>("/api/creator/media");
   } catch (error: any) {
-    console.error("加载媒体列表失败:", error);
+    loadFailed.value = true;
   } finally {
     loading.value = false;
   }

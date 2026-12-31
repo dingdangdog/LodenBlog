@@ -63,5 +63,22 @@
   "searchHint": "按 Ctrl+K 快速搜索",
   "searchKeywordsHint": "多个词均需匹配，例如 Docker、Java 后端",
   "toClose": "关闭",
-  "noResults": "未找到相关文章"
+  "noResults": "未找到相关文章",
+  "status": "状态",
+  "requestFailed": "加载失败，请稍后重试",
+  "retry": "重试",
+  "noMatches": "没有匹配的文章，请尝试减少关键词或筛选条件。",
+  "clearField": "清空{field}",
+  "topLanguage": "上方语言",
+  "bottomLanguage": "下方语言",
+  "moreActions": "更多操作",
+  "backToTop": "返回顶部",
+  "languageHint": "切换语言会载入对应版本，请先保存当前修改。",
+  "accessHint": "更改阅读权限或所属专栏时，通过校验后会一并保存当前文章的其他修改。",
+  "columnRequired": "请先选择专栏，修改尚未保存。",
+  "unavailable": "暂时无法获取",
+  "requiredField": "请填写此项",
+  "newWindow": "在新窗口打开",
+  "chooseOption": "请选择",
+  "resultsCount": "找到 {count} 篇文章"
 }

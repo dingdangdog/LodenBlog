@@ -1,6 +1,6 @@
 <template>
   <div class="h-dvh flex overflow-hidden bg-background text-foreground">
-    <aside class="hidden md:flex md:w-64 bg-surface border-r border-border flex-shrink-0">
+    <aside class="hidden md:flex md:w-56 xl:w-64 bg-surface border-r border-border flex-shrink-0">
       <nav class="flex-1 p-4 flex flex-col h-full overflow-y-auto">
         <div class="mb-4 flex justify-center items-center">
           <NuxtLink :to="adminDashboardPath" class="flex items-center gap-3 min-w-0">
@@ -32,10 +32,10 @@
               </p>
               <ul class="space-y-1">
                 <li v-for="item in section.items" :key="item.to">
-                  <NuxtLink :to="item.to" @click.prevent="handleMenuClick(item.to)"
+                  <NuxtLink :to="item.to" :aria-current="isActive(item.to) ? 'page' : undefined" @click.prevent="handleMenuClick(item.to)"
                     class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors" :class="[
                       isActive(item.to)
-                        ? 'bg-primary-50 text-primary-600'
+                        ? 'ui-selected'
                         : 'text-muted hover:bg-surface-muted',
                     ]">
                     <component :is="item.icon" class="w-5 h-5" />
@@ -49,8 +49,8 @@
         <!-- 主题切换和语言切换按钮 -->
         <div class="mt-auto pt-4 border-t border-border space-y-2">
           <!-- 语言切换（仅当启用语言数 > 1 时显示） -->
-          <div v-if="hasMultipleLocales" class="relative" ref="languageMenuRef">
-            <button @click="showLanguageMenu = !showLanguageMenu"
+          <div v-if="hasMultipleLocales" class="relative" ref="languageMenuRef" @keydown.esc="dismissLanguageMenu($event, false)">
+            <button type="button" :aria-expanded="showLanguageMenu" @click="showLanguageMenu = !showLanguageMenu"
               class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-muted hover:bg-surface-muted transition-colors">
               <GlobeAltIcon class="w-5 h-5" />
               <span class="flex-1 text-left">{{ currentLocaleName }}</span>
@@ -61,7 +61,7 @@
               class="absolute bottom-full left-0 mb-2 w-full bg-surface rounded-md shadow-lg py-1 z-50 border border-border">
               <button v-for="loc in enabledLocalesList" :key="loc.code" @click="switchLocale(loc.code)"
                 class="w-full text-left px-4 py-2 text-sm transition-colors" :class="currentLocale === loc.code
-                  ? 'bg-primary-50 text-primary-800 dark:bg-primary-900/20 font-medium'
+                  ? 'ui-selected'
                   : 'text-muted hover:bg-surface-muted'
                   ">
                 {{ loc.nativeName || loc.name }}
@@ -88,10 +88,10 @@
         </div>
       </nav>
     </aside>
-    <main class="flex-1 flex flex-col overflow-hidden min-h-0">
+    <main class="min-w-0 flex-1 flex flex-col overflow-hidden min-h-0">
       <header class="md:hidden bg-surface border-b border-border px-3 py-2 flex-shrink-0">
         <div class="flex items-center gap-2">
-          <button @click="mobileMenuOpen = !mobileMenuOpen"
+          <button type="button" aria-haspopup="dialog" :aria-expanded="mobileMenuOpen" @click="mobileMenuOpen = true"
             class="p-1.5 rounded-md text-muted hover:bg-surface-muted transition-colors flex-shrink-0"
             :aria-label="$t('admin.openMenu')">
             <Bars3Icon class="w-5 h-5" />
@@ -102,17 +102,9 @@
         </div>
       </header>
 
-      <!-- 移动端弹出式菜单遮罩 -->
-      <Transition name="fade">
-        <div v-if="mobileMenuOpen" class="md:hidden fixed inset-0 z-50 bg-black bg-opacity-50"
-          @click="mobileMenuOpen = false"></div>
-      </Transition>
-
-      <!-- 移动端弹出式菜单抽屉 -->
-      <Transition name="slide">
-        <aside v-if="mobileMenuOpen"
-          class="md:hidden fixed inset-y-0 left-0 z-50 w-64 bg-surface border-r border-border flex flex-col overflow-hidden"
-          @click.stop>
+      <CommonModal v-if="mobileMenuOpen" class="admin-drawer" :label="$t('admin.title')"
+        backdrop-dismiss @dismiss="mobileMenuOpen = false">
+        <aside class="admin-drawer-panel w-64 max-w-full h-full bg-surface border-r border-border flex flex-col overflow-hidden">
           <div class="flex items-center justify-between px-3 py-2 border-b border-border">
             <div class="flex items-center gap-2 min-w-0">
               <img :src="logoUrl" alt="Logo" class="h-7 rounded-full w-auto flex-shrink-0" />
@@ -150,7 +142,7 @@
                   </p>
                   <ul class="space-y-0.5">
                     <li v-for="item in section.items" :key="`mobile-${item.to}`">
-                      <NuxtLink :to="item.to"
+                      <NuxtLink :to="item.to" :aria-current="isActive(item.to) ? 'page' : undefined"
                         class="flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm font-medium transition-colors"
                         @click.prevent="
                           () => {
@@ -159,7 +151,7 @@
                           }
                         " :class="[
                           isActive(item.to)
-                            ? 'bg-primary-50 text-primary-600'
+                            ? 'ui-selected'
                             : 'text-muted hover:bg-surface-muted',
                         ]">
                         <component :is="item.icon" class="w-4 h-4" />
@@ -175,8 +167,8 @@
           <!-- 移动版语言切换和主题切换按钮 -->
           <div class="px-3 py-2 border-t border-border space-y-2">
             <!-- 语言切换（仅当启用语言数 > 1 时显示） -->
-            <div v-if="hasMultipleLocales" class="relative" ref="mobileLanguageMenuRef">
-              <button @click="showMobileLanguageMenu = !showMobileLanguageMenu"
+            <div v-if="hasMultipleLocales" class="relative" ref="mobileLanguageMenuRef" @keydown.esc="dismissLanguageMenu($event, true)">
+              <button type="button" :aria-expanded="showMobileLanguageMenu" @click="showMobileLanguageMenu = !showMobileLanguageMenu"
                 class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm font-medium text-muted hover:bg-surface-muted transition-colors">
                 <GlobeAltIcon class="w-4 h-4" />
                 <span class="flex-1 text-left">{{ currentLocaleName }}</span>
@@ -187,7 +179,7 @@
                 class="absolute bottom-full left-0 mb-2 w-full bg-surface rounded-md shadow-lg py-1 z-50 border border-border">
                 <button v-for="loc in enabledLocalesList" :key="loc.code" @click="switchLocale(loc.code)"
                   class="w-full text-left px-4 py-2 text-sm transition-colors" :class="currentLocale === loc.code
-                    ? 'bg-primary-50 text-primary-800 dark:bg-primary-900/20 font-medium'
+                    ? 'ui-selected'
                     : 'text-muted hover:bg-surface-muted'
                     ">
                   {{ loc.nativeName || loc.name }}
@@ -213,15 +205,14 @@
             </button>
           </div>
         </aside>
-      </Transition>
-      <div class="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background p-2 md:p-4">
+      </CommonModal>
+      <div class="admin-content flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-background p-3 md:p-5">
         <slot></slot>
       </div>
     </main>
 
     <!-- 退出登录确认对话框 -->
-    <div v-if="showLogoutDialog" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
-      @click.self="showLogoutDialog = false">
+    <CommonModal v-if="showLogoutDialog" :label="$t('common.logout')" backdrop-dismiss @dismiss="showLogoutDialog = false">
       <div class="bg-surface text-foreground rounded-lg shadow-xl p-6 w-full max-w-md border border-border" @click.stop>
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-lg font-semibold text-foreground">
@@ -249,7 +240,7 @@
           </div>
         </div>
       </div>
-    </div>
+    </CommonModal>
   </div>
 </template>
 
@@ -569,7 +560,27 @@ const recordAdminVisit = () => {
 };
 
 // 点击外部关闭菜单
+watch(mobileMenuOpen, open => {
+  if (!open) showMobileLanguageMenu.value = false;
+});
+
+function dismissLanguageMenu(event: KeyboardEvent, mobile: boolean) {
+  const open = mobile ? showMobileLanguageMenu : showLanguageMenu;
+  if (!open.value) return;
+  event.preventDefault();
+  event.stopPropagation();
+  open.value = false;
+  const menu = mobile ? mobileLanguageMenuRef : languageMenuRef;
+  menu.value?.querySelector("button")?.focus();
+}
+
 onMounted(() => {
+  const desktop = window.matchMedia("(min-width: 768px)");
+  const onLayoutChange = () => {
+    mobileMenuOpen.value = false;
+    showLanguageMenu.value = false;
+  };
+  desktop.addEventListener("change", onLayoutChange);
   const handleClickOutside = (event: MouseEvent) => {
     const target = event.target as Node;
 
@@ -594,6 +605,7 @@ onMounted(() => {
   document.addEventListener("click", handleClickOutside);
 
   onUnmounted(() => {
+    desktop.removeEventListener("change", onLayoutChange);
     document.removeEventListener("click", handleClickOutside);
   });
 
@@ -658,36 +670,12 @@ const handleLogout = async () => {
 </script>
 
 <style scoped>
-/* 遮罩淡入淡出动画 */
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.3s ease;
+:global(.ui-modal.admin-drawer[open]) {
+  justify-content: flex-start;
+  padding: 0;
 }
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
-/* 抽屉滑入滑出动画 */
-.slide-enter-active {
-  transition: transform 0.3s ease-out;
-}
-
-.slide-leave-active {
-  transition: transform 0.3s ease-in;
-}
-
-.slide-enter-from {
-  transform: translateX(-100%);
-}
-
-.slide-leave-to {
-  transform: translateX(-100%);
-}
-
-.slide-enter-to,
-.slide-leave-from {
-  transform: translateX(0);
+@media (prefers-reduced-motion: no-preference) {
+  .admin-drawer-panel { animation: slide-in .18s ease-out; }
+  @keyframes slide-in { from { transform: translateX(-100%); } }
 }
 </style>

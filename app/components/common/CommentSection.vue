@@ -2,7 +2,7 @@
   <section class="mt-10 border-t border-border pt-6">
     <!-- 消息提示 -->
     <div
-      v-if="message.text"
+      v-if="message.text" role="status"
       class="mb-4 p-3 rounded-lg text-sm"
       :class="messageClass"
     >
@@ -23,7 +23,7 @@
       </p>
       <NuxtLink
         :to="loginUrl"
-        class="inline-block px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+        class="inline-block px-6 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 transition-colors"
       >
         {{ $t("comment.goToLogin") }}
       </NuxtLink>
@@ -52,15 +52,15 @@
                 }}
               </span>
             </div>
-            <div class="flex-1">
+            <div class="flex-1 min-w-0">
               <div class="relative">
                 <textarea
-                  ref="textareaRef"
+                  ref="textareaRef" :aria-label="$t('comment.title')"
                   v-model="commentForm.content"
                   :placeholder="$t('comment.placeholder')"
                   :maxlength="200"
                   rows="3"
-                  class="w-full px-3 py-2 pr-20 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-transparent text-foreground resize-none"
+                  class="w-full px-3 py-2 pr-20 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 bg-transparent text-foreground resize-none"
                 ></textarea>
                 <div class="absolute bottom-2 right-2 flex items-center gap-2">
                   <span class="text-xs text-muted">
@@ -73,7 +73,7 @@
                 <button
                   @click="submitComment"
                   :disabled="submitting || !canSubmit"
-                  class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  class="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                   {{
                     submitting ? $t("comment.submitting") : $t("comment.submit")
@@ -271,7 +271,7 @@ const loadRootComments = async (page: number = 1, append: boolean = false) => {
     hasMoreRootComments.value = result.pagination.hasMore;
   } catch (error: any) {
     console.error("加载评论失败:", error);
-    // 可以显示错误提示
+    setMessage($t("common.requestFailed"));
   } finally {
     loading.value = false;
     loadingMore.value = false;
@@ -321,7 +321,7 @@ const submitComment = async () => {
         );
         if (commentElement) {
           commentElement.scrollIntoView({
-            behavior: "smooth",
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
             block: "center",
           });
         }
@@ -362,10 +362,10 @@ const handleReply = (parentId: string, authorName: string) => {
   commentForm.content = `@${authorName} `;
   // 滚动到评论表单
   nextTick(() => {
-    const form = document.querySelector("textarea");
+    const form = textareaRef.value;
     if (form) {
       form.focus();
-      form.scrollIntoView({ behavior: "smooth", block: "center" });
+      form.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "center" });
     }
   });
 };

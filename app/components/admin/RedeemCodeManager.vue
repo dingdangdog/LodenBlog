@@ -6,7 +6,7 @@
     <div class="flex flex-col gap-3 rounded-xl border border-border bg-surface-muted/40 p-3 sm:flex-row sm:items-end">
       <div v-if="showDuration" class="w-full text-sm sm:w-40">
         <p class="mb-1 font-medium text-foreground">{{ $t("admin.columns.codes.duration") }}</p>
-        <AppSelect v-model="durationDays" :options="durationOptions" :allow-clear="false" />
+        <AppSelect :label="$t('admin.columns.codes.duration')" v-model="durationDays" :options="durationOptions" :allow-clear="false" />
       </div>
       <label class="w-full text-sm sm:w-28">
         <span class="mb-1 block font-medium text-foreground">{{ $t("admin.columns.codes.count") }}</span>
@@ -27,8 +27,13 @@
         {{ pending ? $t("admin.columns.actions.saving") : $t("admin.columns.actions.generate") }}
       </button>
     </div>
-    <p v-if="notice" class="text-sm text-muted">{{ notice }}</p>
-    <p v-if="codes.length === 0" class="py-8 text-center text-sm text-muted">{{ $t("admin.columns.codes.empty") }}</p>
+    <p v-if="notice" role="status" class="text-sm text-muted">{{ notice }}</p>
+    <p v-if="loading" class="py-6 text-center text-sm text-muted" role="status">{{ $t("common.loading") }}</p>
+    <p v-else-if="loadFailed" class="py-6 text-center text-sm" role="alert">
+      {{ $t("common.requestFailed") }}
+      <button type="button" class="ui-link underline" @click="load()">{{ $t("common.retry") }}</button>
+    </p>
+    <p v-else-if="codes.length === 0" class="py-8 text-center text-sm text-muted">{{ $t("admin.columns.codes.empty") }}</p>
     <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border">
       <li v-for="item in codes" :key="item.id" class="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
         <div class="min-w-0">
@@ -94,9 +99,24 @@ function statusClass(status: string) {
   return "bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300";
 }
 
+const loading = ref(false);
+const loadFailed = ref(false);
+let request = 0;
+
 async function load() {
-  const response = await $fetch<{ c: number; d?: { codes: any[] } }>(props.listUrl);
-  codes.value = response?.c === 200 ? response.d?.codes || [] : [];
+  const current = ++request;
+  loading.value = true;
+  loadFailed.value = false;
+  try {
+    const response = await $fetch<{ c: number; d?: { codes: any[] } }>(props.listUrl);
+    if (current !== request) return;
+    if (response?.c === 200 && response.d) codes.value = response.d.codes || [];
+    else loadFailed.value = true;
+  } catch {
+    if (current === request) loadFailed.value = true;
+  } finally {
+    if (current === request) loading.value = false;
+  }
 }
 
 async function generate() {
@@ -111,6 +131,8 @@ async function generate() {
     });
     notice.value = response?.m || (response?.c === 200 ? t("admin.columns.messages.generated") : t("admin.columns.messages.failed"));
     if (response?.c === 200) await load();
+  } catch {
+    notice.value = t("admin.columns.messages.failed");
   } finally {
     pending.value = false;
   }

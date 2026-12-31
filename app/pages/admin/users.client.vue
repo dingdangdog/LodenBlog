@@ -1,20 +1,20 @@
 <template>
-  <div class="space-y-8">
+  <div class="space-y-4">
     <!-- 消息提示 -->
-    <div v-if="message.text" class="mx-6 p-3 rounded-lg text-sm" :class="messageClass">
+    <div v-if="message.text" role="status" class="p-3 rounded-lg text-sm" :class="messageClass">
       {{ message.text }}
     </div>
 
     <!-- 用户管理 -->
-    <section class="bg-surface text-foreground rounded-2xl border border-border p-6">
+    <section class="bg-surface text-foreground rounded-xl border border-border p-3 sm:p-5">
       <div class="flex items-center justify-between mb-6">
-        <h2 class="text-2xl font-bold text-foreground">
+        <h2 class="text-xl font-semibold text-foreground">
           {{ $t('admin.users.title') }}
         </h2>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full">
+      <div class="overflow-x-auto" tabindex="0" role="region" :aria-label="$t('admin.users.title')">
+        <table class="admin-table w-full">
           <thead>
             <tr class="border-b border-border">
               <th class="text-left py-3 px-4 text-sm font-semibold text-muted">

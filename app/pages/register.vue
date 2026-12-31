@@ -1,6 +1,6 @@
 <template>
   <div
-    class="relative isolate min-h-screen overflow-hidden bg-background text-foreground flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8"
+    class="relative isolate min-h-screen overflow-hidden bg-background text-foreground flex items-center justify-center pt-24 pb-12 px-4 sm:px-6 lg:px-8"
   >
     <div class="pointer-events-none absolute inset-0">
       <div class="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-primary-500/10 blur-3xl"></div>
@@ -13,17 +13,17 @@
       <AppThemeToggle />
     </div>
 
-    <div class="relative z-10 max-w-md w-full space-y-8 rounded-2xl border border-border bg-surface/95 p-8 shadow-xl backdrop-blur-sm">
+    <div class="relative z-10 max-w-md w-full space-y-8 rounded-2xl border border-border bg-surface p-5 sm:p-8 shadow-sm">
       <div>
         <h2
-          class="mt-2 text-center text-3xl font-extrabold text-foreground"
+          class="mt-2 text-center text-2xl font-semibold text-foreground"
         >
           {{ $t("auth.register") }}
         </h2>
       </div>
 
       <div
-        v-if="errorMessage"
+        v-if="errorMessage" role="alert"
         class="rounded-md border border-red-500/40 bg-red-500/10 px-4 py-3 text-red-700 dark:text-red-300"
       >
         {{ errorMessage }}
@@ -76,7 +76,7 @@
       <div class="text-center">
         <NuxtLink
           :to="loginUrl"
-          class="font-medium text-primary-600 hover:text-primary-500 transition-colors"
+          class="font-medium ui-link transition-colors"
         >
           {{ $t("auth.haveAccount") }} {{ $t("auth.login") }}
         </NuxtLink>

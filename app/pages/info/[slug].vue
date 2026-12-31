@@ -1,12 +1,12 @@
 <template>
-  <div class="max-w-4xl mx-auto px-4 py-8">
+  <div class="max-w-3xl mx-auto px-4 py-8">
     <div v-if="pending" class="flex items-center justify-center py-12">
       <ArrowPathIcon class="w-8 h-8 animate-spin text-muted" />
     </div>
     <div v-else-if="error || !payload" class="text-center py-12 text-muted">
       {{ error || $t("common.notFound") || "页面不存在" }}
     </div>
-    <div v-else class="bg-surface rounded-xl border border-border p-8">
+    <div v-else class="mx-auto max-w-[38em] text-lg">
       <h1 class="text-3xl font-bold text-foreground mb-2">
         {{ payload.title }}
       </h1>
@@ -14,7 +14,7 @@
         {{ $t("admin.settings.info.updatedAt") || "更新时间" }}: {{ formatDate(payload.updatedAt) }}
       </p>
 
-      <div class="prose prose-gray dark:prose-invert max-w-none">
+      <div class="min-w-0 [overflow-wrap:anywhere]">
         <MarkdownRenderer :content="payload.content" :show-catalog="true" />
       </div>
     </div>

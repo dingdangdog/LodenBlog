@@ -300,11 +300,11 @@
         <div v-if="bookmarksLoading" class="text-center py-8 text-muted">
           {{ $t("common.loading") }}
         </div>
-        <div v-else-if="bookmarkArticles.length > 0" class="space-y-4">
+        <div v-else-if="bookmarkArticles.length > 0" class="min-w-0">
           <div
             v-for="article in bookmarkArticles"
             :key="article.id"
-            class="relative"
+            class="relative pr-12"
           >
             <CommonArticleCard
               :article="article"
@@ -313,7 +313,7 @@
             />
             <button
               type="button"
-              class="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-surface/95 dark:bg-surface/95 border border-border shadow-sm flex items-center justify-center hover:bg-primary-100 dark:hover:bg-primary-900/30 hover:border-primary-300 dark:hover:border-primary-700 hover:text-primary-600 dark:hover:text-primary-400 transition-colors disabled:opacity-50"
+              class="absolute top-4 right-0 z-20 w-11 h-11 rounded-full bg-surface/95 dark:bg-surface/95 border border-border shadow-sm flex items-center justify-center hover:bg-primary-100 dark:hover:bg-primary-900/30 hover:border-primary-300 dark:hover:border-primary-700 hover:text-primary-600 dark:hover:text-primary-400 transition-colors disabled:opacity-50"
               :disabled="unbookmarkId === article.id"
               :title="$t('article.unbookmark')"
               @click.stop="handleUnbookmark(article.id)"

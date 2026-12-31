@@ -1,16 +1,16 @@
 <template>
-  <div class="space-y-8">
-    <div v-if="message.text" class="mx-6 p-3 rounded-lg text-sm" :class="messageClass">
+  <div class="space-y-4">
+    <div v-if="message.text" role="status" class="p-3 rounded-lg text-sm" :class="messageClass">
       {{ message.text }}
     </div>
 
-    <section class="bg-surface text-foreground rounded-2xl border border-border p-6">
+    <section class="bg-surface text-foreground rounded-xl border border-border p-3 sm:p-5">
       <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <h2 class="text-2xl font-bold text-foreground">
+        <h2 class="text-xl font-semibold text-foreground">
           {{ $t("admin.creatorApplications.title") }}
         </h2>
         <div class="flex flex-wrap items-center gap-3">
-          <select v-model="filterStatus"
+          <select :aria-label="$t('admin.creatorApplications.filters.all')" v-model="filterStatus"
             class="rounded-lg border border-border bg-transparent px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary-500">
             <option value="">
               {{ $t("admin.creatorApplications.filters.all") }}
@@ -25,9 +25,9 @@
               {{ $t("admin.creatorApplications.filters.rejected") }}
             </option>
           </select>
-          <input v-model="filterSearch" type="text"
+          <input :aria-label="$t('common.search')" v-model="filterSearch" type="text"
             :placeholder="$t('admin.creatorApplications.filters.search')"
-            class="w-48 rounded-lg border border-border bg-transparent px-3 py-2 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-500" />
+            class="min-w-0 w-full sm:w-48 rounded-lg border border-border bg-transparent px-3 py-2 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-500" />
           <button type="button"
             class="p-2 rounded-xl border border-border text-foreground hover:bg-surface-muted transition-colors text-sm font-medium flex items-center gap-2"
             @click="loadList" :disabled="listLoading">
@@ -45,8 +45,8 @@
         {{ $t("admin.creatorApplications.noData") }}
       </div>
 
-      <div v-else class="overflow-x-auto">
-        <table class="w-full">
+      <div v-else class="overflow-x-auto" tabindex="0" role="region" :aria-label="$t('admin.creatorApplications.title')">
+        <table class="admin-table w-full">
           <thead>
             <tr class="border-b border-border">
               <th class="text-left py-3 px-4 text-sm font-semibold text-muted">
@@ -121,8 +121,7 @@
     </section>
 
     <!-- 驳回原因弹窗 -->
-    <div v-if="rejectTarget" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
-      @click.self="rejectTarget = null">
+    <CommonModal v-if="rejectTarget" :label="$t('admin.creatorApplications.reject')" @dismiss="rejectTarget = null">
       <div class="bg-surface text-foreground rounded-lg shadow-xl p-6 w-full max-w-md border border-border" @click.stop>
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-lg font-semibold">{{ $t("admin.creatorApplications.reject") }}</h3>
@@ -132,10 +131,10 @@
         </div>
         <div class="space-y-4">
           <div>
-            <label class="block text-sm font-medium text-foreground mb-1">
+            <label for="reject-reason" class="block text-sm font-medium text-foreground mb-1">
               {{ $t("admin.creatorApplications.rejectReason") }}（{{ $t("common.optional") }}）
             </label>
-            <textarea v-model="rejectReasonInput" rows="3"
+            <textarea id="reject-reason" v-model="rejectReasonInput" rows="3"
               class="w-full rounded-lg border border-border bg-transparent px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none"
               :placeholder="$t('admin.creatorApplications.rejectReasonPlaceholder')" />
           </div>
@@ -151,7 +150,7 @@
           </div>
         </div>
       </div>
-    </div>
+    </CommonModal>
   </div>
 </template>
 

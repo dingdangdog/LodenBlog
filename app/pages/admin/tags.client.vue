@@ -1,18 +1,20 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-4">
     <!-- 消息提示 -->
-    <div v-if="message.text" class="mx-6 p-3 rounded-lg text-sm" :class="messageClass">
+    <div v-if="message.text" role="status" class="p-3 rounded-lg text-sm" :class="messageClass">
       {{ message.text }}
     </div>
 
     <!-- 筛选栏 -->
     <div class="bg-surface text-foreground border border-border rounded-2xl p-4">
-      <div class="flex flex-wrap items-center gap-3">
-        <input v-model="filters.search" type="text" :placeholder="$t('admin.tags.filters.searchPlaceholder') ||
+      <div class="flex flex-wrap items-end gap-3">
+        <label class="min-w-0 flex-[1_1_16rem] text-sm">{{ $t("common.search") }}
+          <input v-model="filters.search" type="text" :placeholder="$t('admin.tags.filters.searchPlaceholder') ||
           '搜索标签名称或 slug...'
           "
-          class="w-96 rounded-lg border border-border bg-transparent px-3 py-2 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-500 transition" />
-        <div class="w-40">
+          class="mt-1 block w-full rounded-lg border border-border bg-transparent px-3 py-2 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-500 transition" />
+        </label>
+        <div class="w-full sm:w-48">
           <AppSelect v-model="filters.languageCode" :options="languageOptions"
             :placeholder="$t('admin.tags.filters.allLanguages') || '所有语言'" />
         </div>
@@ -26,7 +28,7 @@
           @click="loadTags()" :disabled="listLoading">
           <span class="flex items-center gap-2">
             <ArrowPathIcon :class="['w-4 h-4', listLoading && 'animate-spin']" />
-            <!-- {{ $t("common.refresh") }} -->
+            {{ $t("common.refresh") }}
           </span>
         </button>
         <button type="button"
@@ -43,7 +45,7 @@
 
     <!-- 标签管理 -->
     <section class="bg-surface text-foreground rounded-2xl border border-border overflow-hidden">
-      <div class="max-h-[calc(100vh-300px)] overflow-y-auto">
+      <div class="min-w-0">
         <!-- 加载状态 -->
         <div v-if="listLoading" class="p-8 text-center text-sm text-muted">
           <ArrowPathIcon class="w-6 h-6 mx-auto mb-2 animate-spin" />
@@ -64,8 +66,9 @@
         <div v-else class="divide-y divide-border">
           <div v-for="group in tagGroups" :key="group.slug" class="transition-colors hover:bg-surface-muted">
             <!-- 主行：显示slug和基本信息 -->
-            <div class="flex items-center justify-between gap-2 p-4 cursor-pointer" @click="toggleExpand(group.slug)">
-              <div class="flex items-center gap-4 flex-1 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+              <button type="button" class="flex items-center gap-3 flex-[1_1_12rem] min-w-0 rounded-lg px-1 py-2 text-left"
+                :aria-expanded="expandedSlugs.has(group.slug)" @click="toggleExpand(group.slug)">
                 <div class="flex items-center gap-2">
                   <ChevronUpIcon v-if="expandedSlugs.has(group.slug)" class="w-5 h-5 text-muted transition-transform" />
                   <ChevronDownIcon v-else class="w-5 h-5 text-muted transition-transform" />
@@ -78,15 +81,15 @@
                   </div>
                   <div class="mt-2 flex items-center gap-1.5 flex-wrap">
                     <span v-for="tag in group.tags" :key="tag.id"
-                      class="px-2 py-0.5 rounded text-xs font-medium bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300"
+                      class="px-2 py-0.5 rounded text-xs font-medium bg-surface-muted text-foreground"
                       :title="`${getLanguageName(tag.languageCode)}: ${tag.name
                         }`">
                       {{ getLanguageDisplayName(tag.languageCode) }}
                     </span>
                   </div>
                 </div>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
+              </button>
+              <div class="flex items-center gap-2">
                 <button type="button"
                   class="px-2 py-1 text-xs text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
                   :disabled="deletingSlugs.has(group.slug)"
@@ -101,7 +104,7 @@
             <div v-if="expandedSlugs.has(group.slug)" class="border-t border-border bg-surface-muted">
               <div class="p-4 space-y-2">
                 <div v-for="tag in group.tags" :key="tag.id"
-                  class="flex items-center justify-between p-3 rounded-lg bg-surface border border-border">
+                  class="flex flex-wrap gap-2 items-center justify-between p-3 rounded-lg bg-surface border border-border">
                   <div class="flex items-center gap-4 flex-1 min-w-0">
                     <div class="w-20">
                       <span

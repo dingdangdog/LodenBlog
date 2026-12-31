@@ -86,7 +86,7 @@
         >
           {{ $t("common.articleList") }}
         </h2>
-        <div v-if="articles && articles.length > 0" class="space-y-6">
+        <div v-if="articles && articles.length > 0" class="min-w-0">
           <CommonArticleCard
             v-for="article in articles"
             :key="article.id"

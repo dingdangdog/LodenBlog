@@ -1,273 +1,244 @@
 <template>
-  <div class="space-y-4">
+  <div class="posts-workspace min-w-0 space-y-4">
     <!-- 消息提示 -->
-    <div v-if="message.text" class="mx-6 p-3 rounded-lg text-sm" :class="messageClass">
+    <div v-if="message.text" role="status" class="mx-6 p-3 rounded-lg text-sm" :class="messageClass">
       {{ message.text }}
     </div>
 
-    <!-- 筛选栏：响应式布局，手机端堆叠/全宽 -->
-    <div class="bg-surface border border-border rounded-2xl p-3 sm:p-4">
-      <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
-        <div class="w-full sm:w-64 md:w-96">
-          <input v-model="filters.search" type="text" :placeholder="$t('admin.posts.searchPlaceholder')"
-            class="w-full rounded-lg border border-border bg-transparent p-1 md:px-3 md:py-2.5 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-500 transition"
-            @keyup.enter="loadArticles(1, false)" />
-          <div v-if="parsedSearchKeywords.length > 1" class="mt-1.5 flex flex-wrap gap-1">
-            <span v-for="keyword in parsedSearchKeywords" :key="keyword"
-              class="px-1.5 py-0.5 rounded bg-surface-muted text-[11px] text-muted">
-              {{ keyword }}
-            </span>
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
-          <div class="min-w-0 sm:w-40">
-            <AppSelect v-model="filters.published" :options="publishedStatusOptions" />
-          </div>
-          <div class="min-w-0 sm:w-40">
-            <AppSelect v-model="filters.categorySlug" :options="categoryOptions"
-              :placeholder="$t('admin.posts.filters.allCategories')" />
-          </div>
-          <div class="min-w-0 sm:w-40">
-            <AppSelect v-model="filters.tagSlug" :options="tagOptions"
-              :placeholder="$t('admin.posts.filters.allTags')" />
-          </div>
-          <div class="min-w-0 sm:w-40">
-            <AppSelect v-model="filters.sortBy" :options="sortByOptions"
-              :placeholder="$t('admin.posts.filters.sortBy')" />
-          </div>
-          <div class="min-w-0 sm:w-32">
-            <AppSelect v-model="filters.sortOrder" :options="sortOrderOptions"
-              :placeholder="$t('admin.posts.filters.sortOrder')" />
-          </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-          <button type="button"
-            class="flex-1 min-w-0 sm:flex-none p-1 md:px-3 md:py-2 rounded-md md:rounded-xl bg-primary-600 text-white hover:bg-primary-700 transition-colors text-sm font-medium"
-            @click="loadArticles(1, false)">
+    <header class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-xl font-semibold">{{ $t("admin.posts.title") }}
+        <span v-if="!listLoading && !listError" class="ml-1 text-sm font-normal tabular-nums text-muted">{{ pagination.total }}</span>
+      </h1>
+      <div class="post-tools flex flex-wrap items-center gap-2">
+        <button @click="showAiGenerationLogsModal = true" class="text-muted hover:underline">
+          <ClockIcon />{{ $t("admin.posts.actions.aiGenerationLogs") }}
+        </button>
+        <button @click="showGenerateArticleModal = true" class="border border-border bg-surface hover:bg-surface-muted">
+          <SparklesIcon />{{ $t("admin.posts.actions.generateWithAI") }}
+        </button>
+        <button @click="startCreate" class="bg-primary-600 text-white hover:bg-primary-700">
+          <PlusIcon />{{ $t("admin.posts.actions.create") }}
+        </button>
+      </div>
+    </header>
+
+    <section :aria-label="$t('admin.posts.filters.apply')" class="space-y-3 rounded-xl border border-border bg-surface p-3 md:p-4">
+      <div class="flex flex-wrap items-end gap-2">
+        <label class="min-w-0 flex-[1_1_15rem] text-sm font-medium">
+          {{ $t("common.search") }}
+          <input v-model="filters.search" type="search" :placeholder="$t('admin.posts.searchPlaceholder')"
+            class="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 font-normal"
+            @keyup.enter="!$event.isComposing && loadArticles(1, false)" />
+        </label>
+        <div class="post-tools flex flex-wrap gap-2">
+          <button type="button" class="border border-border hover:bg-surface-muted" @click="loadArticles(1, false)">
             {{ $t("admin.posts.filters.apply") }}
           </button>
-          <button type="button"
-            class="p-1 md:p-2.5 rounded-md md:rounded-xl border border-border text-foreground hover:bg-surface-muted transition-colors sm:px-4 sm:py-2"
-            @click="loadArticles(1, false)" :disabled="listLoading" :title="$t('common.refresh')">
-            <span class="flex items-center gap-2">
-              <ArrowPathIcon :class="['w-4 h-4 flex-shrink-0', listLoading && 'animate-spin']" />
-              <!-- <span class="hidden sm:inline">{{ $t("common.refresh") }}</span> -->
-            </span>
-          </button>
-          <button type="button"
-            class="flex-1 min-w-0 sm:flex-none p-1 md:px-3 md:py-2 rounded-md md:rounded-xl bg-primary-600 text-white hover:bg-primary-700 transition-colors text-sm font-medium flex items-center justify-center gap-2"
-            @click="startCreate">
-            <PlusIcon class="w-4 h-4 flex-shrink-0" />
-            {{ $t("admin.posts.actions.create") }}
-          </button>
-          <button type="button"
-            class="flex-1 min-w-0 sm:flex-none p-1 md:px-3 md:py-2 rounded-md md:rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:from-purple-600 hover:to-pink-600 transition-colors text-sm font-medium flex items-center justify-center gap-2"
-            @click="showGenerateArticleModal = true">
-            <SparklesIcon class="w-4 h-4 flex-shrink-0" />
-            <span class="truncate">{{ $t("admin.posts.actions.generateWithAI") }}</span>
-          </button>
-          <button type="button"
-            class="flex-1 min-w-0 sm:flex-none p-1 md:px-3 md:py-2 rounded-md md:rounded-xl border border-border text-foreground hover:bg-surface-muted transition-colors text-sm font-medium flex items-center justify-center gap-2"
-            @click="showAiGenerationLogsModal = true">
-            <ClockIcon class="w-4 h-4 flex-shrink-0" />
-            <span class="truncate">{{ $t("admin.posts.actions.aiGenerationLogs") }}</span>
+          <button type="button" class="text-muted hover:bg-surface-muted" @click="loadArticles(1, false)" :disabled="listLoading">
+            <ArrowPathIcon :class="{ 'animate-spin': listLoading }" />{{ $t("common.refresh") }}
           </button>
         </div>
       </div>
-    </div>
-
-    <!-- 文章列表 -->
-    <div class="bg-surface border border-border rounded-md md:rounded-2xl overflow-hidden">
-      <div class="p-3 sm:p-4 border-b border-border">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-base sm:text-lg font-semibold text-foreground truncate min-w-0">
-            {{ $t("admin.posts.title") }}
-          </h2>
-          <span class="px-2 py-1 rounded-lg bg-surface-muted text-xs font-medium text-muted flex-shrink-0">
-            {{ pagination.total }}
-          </span>
+      <div v-if="parsedSearchKeywords.length > 1" class="flex flex-wrap gap-1 text-xs text-muted">
+        <span v-for="word in parsedSearchKeywords" :key="word" class="rounded bg-surface-muted px-2 py-1 break-all">{{ word }}</span>
+      </div>
+      <div class="post-filters">
+        <div v-for="field in filterFields" :key="field.key" class="flex min-w-0 flex-col justify-end gap-1">
+          <span class="text-[.8125rem] text-muted">{{ field.label }}</span>
+          <AppSelect v-model="filters[field.key]" :label="field.label" :options="field.options"
+            :placeholder="field.options[0]?.label || field.label" />
         </div>
       </div>
+    </section>
 
-      <div class="max-h-[calc(100vh-12rem)] sm:max-h-[calc(100vh-200px)] overflow-y-auto">
-        <!-- 加载状态 -->
-        <div v-if="listLoading || dictionaryStore.loading" class="p-6 sm:p-8 text-center text-sm text-muted">
-          <ArrowPathIcon class="w-6 h-6 mx-auto mb-2 animate-spin" />
-          <p>{{ $t("admin.posts.actions.loading") }}</p>
+    <div class="post-list rounded-xl border border-border bg-surface" :aria-busy="listLoading || dictionaryStore.loading">
+      <div>
+        <div v-if="listLoading || dictionaryStore.loading" role="status" class="space-y-4 p-4">
+          <span class="sr-only">{{ $t("common.loading") }}</span>
+          <div v-for="i in 3" :key="i" class="flex gap-3" aria-hidden="true">
+            <div class="ui-skeleton size-14"></div>
+            <div class="flex-1 space-y-3"><div class="ui-skeleton h-5 w-2/3"></div><div class="ui-skeleton h-3 w-1/3"></div></div>
+          </div>
+        </div>
+        <div v-else-if="listError" role="alert" class="py-6 text-center text-sm">
+          {{ $t("common.requestFailed") }}
+          <button class="ui-link underline" @click="loadArticles(1, false)">{{ $t("common.retry") }}</button>
         </div>
 
         <!-- 空状态 -->
         <div v-else-if="!articles.length" class="p-6 sm:p-8 text-center text-sm text-muted">
           <DocumentTextIcon class="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-3 text-muted" />
           <p class="font-medium mb-1">
-            {{ $t("admin.posts.actions.noArticles") }}
+            {{ filtered ? $t("common.noMatches") : $t("admin.posts.actions.noArticles") }}
           </p>
-          <p class="text-xs">{{ $t("admin.posts.actions.createHint") }}</p>
+          <p v-if="!filtered" class="text-xs">{{ $t("admin.posts.actions.createHint") }}</p>
         </div>
 
         <!-- 文章列表：响应式卡片，手机端纵向堆叠、触控友好 -->
         <div v-else class="divide-y divide-border">
-          <article v-for="article in articles" :key="article.id" class="bg-surface">
-            <a :href="getArticleUrl(article)" target="_blank"
-              class="block p-2 sm:p-4 transition-colors hover:bg-surface-muted active:bg-surface-muted group">
-              <!-- 手机端：第一行封面+信息，第二行操作；桌面端一行：封面+信息+操作 -->
-              <div class="flex flex-col gap-2 sm:flex-row sm:gap-3">
-                <div class="flex gap-3 flex-1 min-w-0">
-                  <!-- 封面图：手机端较小方形，桌面端保持 24 -->
-                  <div v-if="article.featuredImage"
-                    class="flex-shrink-0 w-14 h-14 sm:w-24 sm:h-24 rounded-lg overflow-hidden bg-surface-muted">
-                    <img :src="article.featuredImage" :alt="article.title" class="w-full h-full object-cover" />
-                  </div>
-                  <div v-else
-                    class="flex-shrink-0 w-14 h-14 sm:w-24 sm:h-24 rounded-lg bg-surface-muted flex items-center justify-center">
-                    <DocumentTextIcon class="w-7 h-7 sm:w-12 sm:h-12 text-gray-400" />
-                  </div>
-
-                  <!-- 文章信息 -->
-                  <div class="flex-1 min-w-0 flex flex-col gap-1">
-                    <div class="flex items-start justify-between gap-2">
-                      <h3
-                        class="text-sm sm:text-base font-semibold text-foreground line-clamp-2 group-hover:text-primary-600 transition-colors flex-1 min-w-0">
-                        {{ article.title }}
-                      </h3>
-                    </div>
-                    <!-- 状态、分类、日期等：手机端单行可换行 -->
-                    <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                      <span class="px-2 py-0.5 rounded text-xs font-medium" :class="getStatusClass(article)">
-                        {{ formatStatus(article) }}
-                      </span>
-                      <span v-if="article.categorySlug"
-                        class="px-2 py-0.5 rounded text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
-                        {{ getCategoryName(article) }}
-                      </span>
-                      <span v-for="tagSlug in (article.tagSlugs || []).slice(0, 3)" :key="tagSlug"
-                        class="px-2 py-0.5 rounded text-xs font-medium bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300">
-                        {{ getTagName(tagSlug, article.languageCode || "") }}
-                      </span>
-                      <span v-if="(article.tagSlugs?.length || 0) > 3" class="text-xs text-muted">+{{
-                        (article.tagSlugs?.length || 0) - 3 }}</span>
-                      <span v-if="article.viewCount !== undefined"
-                        class="px-2 py-0.5 rounded text-xs font-medium bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 flex items-center gap-1">
-                        <EyeIcon class="w-3 h-3" />
-                        {{ article.viewCount }}
-                      </span>
-                      <span v-if="article.bookmarkCount !== undefined"
-                        class="px-2 py-0.5 rounded text-xs font-medium bg-pink-100 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300 flex items-center gap-1">
-                        <BookmarkIcon class="w-3 h-3" />
-                        {{ article.bookmarkCount }}
-                      </span>
-                      <span v-if="(article.pinOrder ?? 0) > 0"
-                        class="px-2 py-0.5 rounded text-xs font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 flex items-center gap-1">
-                        <ArrowUpCircleIcon class="w-3 h-3" />
-                        {{ $t("admin.posts.status.pinned") }}
-                      </span>
-                      <span class="text-xs text-muted">
-                        {{ formatDate(article.updatedAt) }}
-                      </span>
-                    </div>
-                    <!-- 已具备语言：桌面显示，手机端折叠或隐藏以省空间 -->
-                    <div v-if="
-                      article.availableLanguages &&
-                      article.availableLanguages.length > 0
-                    " class="hidden sm:flex items-center gap-1.5 flex-wrap mt-0.5">
-                      <span class="text-xs text-muted">
-                        {{ $t("admin.posts.availableLanguages") }}:
-                      </span>
-                      <span v-for="langCode in article.availableLanguages" :key="langCode"
-                        class="px-2 py-0.5 rounded text-xs font-medium bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300"
-                        :title="getLanguageName(langCode)">
-                        {{ getLanguageDisplayName(langCode) }}
-                      </span>
-                    </div>
-                    <p v-if="article.slug" class="text-xs text-muted mt-0.5 truncate hidden sm:block">
-                      Slug: {{ article.slug }}
-                    </p>
-                  </div>
-                </div>
-
-                <!-- 操作按钮：手机端加大触控区域、横向排列 -->
-                <div class="flex items-center justify-end sm:justify-start gap-0.5 sm:gap-1 flex-shrink-0" @click.stop>
-                  <EyeIcon
-                    class="w-5 h-5 sm:w-6 sm:h-6 text-sky-500 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 hidden sm:block" />
-                  <button v-if="(article.pinOrder ?? 0) > 0" type="button" @click.stop.prevent="handleUnpin(article)"
-                    :disabled="pinningArticles.has(article.id)"
-                    class="min-w-[2.75rem] min-h-[2.75rem] sm:min-w-0 sm:min-h-0 p-1 sm:p-2 rounded-lg sm:rounded text-gray-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-surface-muted active:bg-surface-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
-                    :title="$t('admin.posts.actions.unpin')">
-                    <ArrowDownCircleIcon class="w-5 h-5 sm:w-6 sm:h-6 mx-auto" />
-                  </button>
-                  <button type="button" @click.stop.prevent="handlePin(article)"
-                    :disabled="pinningArticles.has(article.id)"
-                    class="min-w-[2.75rem] min-h-[2.75rem] sm:min-w-0 sm:min-h-0 p-1 sm:p-2 rounded-lg sm:rounded text-gray-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-surface-muted active:bg-surface-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
-                    :title="$t('admin.posts.actions.pin')">
-                    <ArrowUpCircleIcon v-if="!pinningArticles.has(article.id)" class="w-5 h-5 sm:w-6 sm:h-6 mx-auto" />
-                    <ArrowPathIcon v-else class="w-5 h-5 sm:w-6 sm:h-6 mx-auto animate-spin" />
-                  </button>
-                  <button type="button" @click.stop.prevent="editArticle(article.id)"
-                    class="min-w-[2.75rem] min-h-[2.75rem] sm:min-w-0 sm:min-h-0 p-1 sm:p-2 rounded-lg sm:rounded text-gray-400 hover:text-primary-600 hover:bg-surface-muted active:bg-surface-muted transition-colors touch-manipulation"
-                    :title="$t('admin.posts.actions.edit')">
-                    <PencilSquareIcon class="w-5 h-5 sm:w-6 sm:h-6 mx-auto" />
-                  </button>
-                  <button v-if="!article.isPublished" type="button" @click.stop.prevent="handlePublish(article)"
-                    :disabled="publishingArticles.has(article.id)"
-                    class="min-w-[2.75rem] min-h-[2.75rem] sm:min-w-0 sm:min-h-0 p-1 sm:p-2 rounded-lg sm:rounded text-gray-400 hover:text-green-600 dark:hover:text-green-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
-                    :title="$t('admin.posts.actions.publish')">
-                    <ArrowUpTrayIcon v-if="!publishingArticles.has(article.id)" class="w-5 h-5 sm:w-6 sm:h-6 mx-auto" />
-                    <ArrowPathIcon v-else class="w-5 h-5 sm:w-6 sm:h-6 mx-auto animate-spin" />
-                  </button>
-                  <button type="button" @click.stop.prevent="openCommentsModal(article)"
-                    class="min-w-[2.75rem] min-h-[2.75rem] sm:min-w-0 sm:min-h-0 p-1 sm:p-2 rounded-lg sm:rounded text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-surface-muted transition-colors touch-manipulation"
-                    :title="$t('admin.posts.actions.comments')">
-                    <ChatBubbleLeftIcon class="w-5 h-5 sm:w-6 sm:h-6 mx-auto" />
-                  </button>
-                  <button type="button" @click.stop.prevent="handleVisitAnalysis(article)"
-                    class="min-w-[2.75rem] min-h-[2.75rem] sm:min-w-0 sm:min-h-0 p-1 sm:p-2 rounded-lg sm:rounded text-gray-400 hover:text-green-600 hover:bg-surface-muted transition-colors touch-manipulation"
-                    :title="$t('admin.posts.actions.visitAnalysis')">
-                    <ChartBarIcon class="w-5 h-5 sm:w-6 sm:h-6 mx-auto" />
-                  </button>
-                  <button type="button" @click.stop.prevent="handleTranslate(article)"
-                    class="min-w-[2.75rem] min-h-[2.75rem] sm:min-w-0 sm:min-h-0 p-1 sm:p-2 rounded-lg sm:rounded text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
-                    :title="$t('admin.posts.actions.translate')">
-                    <LanguageIcon v-if="!translatingArticles.has(article.id)" class="w-5 h-5 sm:w-6 sm:h-6 mx-auto" />
-                    <ArrowPathIcon v-else class="w-5 h-5 sm:w-6 sm:h-6 mx-auto animate-spin" />
-                  </button>
-                  <button type="button" @click.stop.prevent="handleDelete(article)"
-                    :disabled="deletingArticles.has(article.id)"
-                    class="min-w-[2.75rem] min-h-[2.75rem] sm:min-w-0 sm:min-h-0 p-1 sm:p-2 rounded-lg sm:rounded text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
-                    :title="$t('admin.posts.actions.delete')">
-                    <TrashIcon v-if="!deletingArticles.has(article.id)" class="w-5 h-5 sm:w-6 sm:h-6 mx-auto" />
-                    <ArrowPathIcon v-else class="w-5 h-5 sm:w-6 sm:h-6 mx-auto animate-spin" />
-                  </button>
-                </div>
+          <article v-for="article in articles" :key="article.id" class="post-row relative isolate flex flex-wrap items-center gap-3 p-3 sm:p-4">
+            <div class="flex gap-3 flex-[1_1_21rem] min-w-0">
+              <div v-if="article.featuredImage"
+                class="flex-shrink-0 w-14 h-14 rounded-lg overflow-hidden bg-surface-muted">
+                <img :src="article.featuredImage" :alt="article.title" class="w-full h-full object-cover" />
               </div>
-            </a>
+              <div v-else
+                class="flex-shrink-0 w-14 h-14 rounded-lg bg-surface-muted flex items-center justify-center">
+                <DocumentTextIcon class="w-7 h-7 sm:w-12 sm:h-12 text-gray-400" />
+              </div>
+
+              <!-- 文章信息 -->
+              <div class="flex-1 min-w-0 flex flex-col gap-1">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="min-w-0 text-base font-semibold">
+                    <a :href="getArticleUrl(article)" target="_blank" rel="noopener"
+                      :title="$t('common.newWindow')" class="row-preview hover:underline underline-offset-4">
+                      <span class="line-clamp-2 [overflow-wrap:anywhere]">{{ article.title }}</span>
+                      <span class="sr-only">{{ $t("common.newWindow") }}</span>
+                    </a>
+                  </h3>
+                </div>
+                <!-- 状态、分类、日期等：手机端单行可换行 -->
+                <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded text-xs font-medium" :class="getStatusClass(article)">
+                    {{ formatStatus(article) }}
+                  </span>
+                  <span v-if="article.categorySlug"
+                    class="px-2 py-0.5 rounded text-xs font-medium bg-surface-muted text-foreground">
+                    {{ getCategoryName(article) }}
+                  </span>
+                  <span v-for="tagSlug in (article.tagSlugs || []).slice(0, 3)" :key="tagSlug"
+                    class="px-2 py-0.5 rounded text-xs font-medium bg-surface-muted text-muted">
+                    {{ getTagName(tagSlug, article.languageCode || "") }}
+                  </span>
+                  <span v-if="(article.tagSlugs?.length || 0) > 3" class="text-xs text-muted">+{{
+                    (article.tagSlugs?.length || 0) - 3 }}</span>
+                  <span v-if="article.viewCount !== undefined"
+                    class="px-2 py-0.5 rounded text-xs font-medium text-muted flex items-center gap-1">
+                    <EyeIcon class="w-3 h-3" />
+                    {{ article.viewCount }}
+                  </span>
+                  <span v-if="article.bookmarkCount !== undefined"
+                    class="px-2 py-0.5 rounded text-xs font-medium text-muted flex items-center gap-1">
+                    <BookmarkIcon class="w-3 h-3" />
+                    {{ article.bookmarkCount }}
+                  </span>
+                  <span v-if="(article.pinOrder ?? 0) > 0"
+                    class="px-2 py-0.5 rounded text-xs font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 flex items-center gap-1">
+                    <ArrowUpCircleIcon class="w-3 h-3" />
+                    {{ $t("admin.posts.status.pinned") }}
+                  </span>
+                  <span class="text-xs text-muted">
+                    {{ formatDate(article.updatedAt) }}
+                  </span>
+                </div>
+                <!-- 已具备语言：桌面显示，手机端折叠或隐藏以省空间 -->
+                <div v-if="
+                  article.availableLanguages &&
+                  article.availableLanguages.length > 0
+                " class="hidden sm:flex items-center gap-1.5 flex-wrap mt-0.5">
+                  <span class="text-xs text-muted">
+                    {{ $t("admin.posts.availableLanguages") }}:
+                  </span>
+                  <span v-for="langCode in article.availableLanguages" :key="langCode"
+                    class="px-2 py-0.5 rounded text-xs font-medium bg-surface-muted text-foreground"
+                    :title="getLanguageName(langCode)">
+                    {{ getLanguageDisplayName(langCode) }}
+                  </span>
+                </div>
+                <p v-if="article.slug" class="text-xs text-muted mt-0.5 truncate hidden sm:block">
+                  Slug: {{ article.slug }}
+                </p>
+              </div>
+            </div>
+
+            <div class="row-actions">
+              <button type="button" @click="editArticle(article.id)"
+                :aria-label="$t('admin.posts.actions.edit')">
+                <PencilSquareIcon class="size-4 shrink-0" />
+                <span>{{ $t("admin.posts.actions.edit") }}</span>
+              </button>
+              <button v-if="!article.isPublished" type="button" @click="handlePublish(article)"
+                :disabled="publishingArticles.has(article.id)"
+                :aria-label="$t('admin.posts.actions.publish')">
+                <ArrowUpTrayIcon v-if="!publishingArticles.has(article.id)" class="size-4 shrink-0" />
+                <ArrowPathIcon v-else class="size-4 shrink-0 animate-spin" />
+                <span>{{ $t("admin.posts.actions.publish") }}</span>
+              </button>
+              <button type="button" @click="handleTranslate(article)"
+                :aria-label="$t('admin.posts.actions.translate')">
+                <LanguageIcon v-if="!translatingArticles.has(article.id)" class="size-4 shrink-0" />
+                <ArrowPathIcon v-else class="size-4 shrink-0 animate-spin" />
+                <span>{{ $t("admin.posts.actions.translate") }}</span>
+              </button>
+              <button type="button" class="more-toggle" :aria-expanded="expandedRow === article.id"
+                @click="expandedRow = expandedRow === article.id ? null : article.id">
+                {{ $t("common.moreActions") }} {{ expandedRow === article.id ? "−" : "+" }}
+              </button>
+              <div class="secondary-actions" :class="{ expanded: expandedRow === article.id }">
+                <button type="button" @click="handlePin(article)"
+                  :disabled="pinningArticles.has(article.id)"
+                  :aria-label="$t('admin.posts.actions.pin')">
+                  <ArrowUpCircleIcon v-if="!pinningArticles.has(article.id)" class="size-4 shrink-0" />
+                  <ArrowPathIcon v-else class="size-4 shrink-0 animate-spin" />
+                  <span>{{ $t("admin.posts.actions.pin") }}</span>
+                </button>
+                <button v-if="(article.pinOrder ?? 0) > 0" type="button" @click="handleUnpin(article)"
+                  :disabled="pinningArticles.has(article.id)"
+                  :aria-label="$t('admin.posts.actions.unpin')">
+                  <ArrowDownCircleIcon class="size-4 shrink-0" />
+                  <span>{{ $t("admin.posts.actions.unpin") }}</span>
+                </button>
+                <button type="button" @click="openCommentsModal(article)"
+                  :aria-label="$t('admin.posts.actions.comments')">
+                  <ChatBubbleLeftIcon class="size-4 shrink-0" />
+                  <span>{{ $t("admin.posts.actions.comments") }}</span>
+                </button>
+                <button type="button" @click="handleVisitAnalysis(article)"
+                  :aria-label="$t('admin.posts.actions.visitAnalysis')">
+                  <ChartBarIcon class="size-4 shrink-0" />
+                  <span>{{ $t("admin.posts.actions.visitAnalysis") }}</span>
+                </button>
+                <button type="button" @click="handleDelete(article)"
+                  :disabled="deletingArticles.has(article.id)"
+                  :aria-label="$t('admin.posts.actions.delete')">
+                  <TrashIcon v-if="!deletingArticles.has(article.id)" class="size-4 shrink-0" />
+                  <ArrowPathIcon v-else class="size-4 shrink-0 animate-spin" />
+                  <span>{{ $t("admin.posts.actions.delete") }}</span>
+                </button>
+              </div>
+            </div>
           </article>
         </div>
 
         <!-- 加载更多指示器 -->
-        <div v-if="loadingMore" class="p-8 text-center text-sm text-gray-500">
+        <p v-if="appendError" role="alert" class="py-4 text-center text-sm">
+          {{ $t("common.requestFailed") }}
+          <button class="ui-link underline" @click="loadArticles(pagination.page + 1, true)">{{ $t("common.retry") }}</button>
+        </p>
+        <div v-else-if="loadingMore" class="p-8 text-center text-sm text-gray-500">
           <ArrowPathIcon class="w-6 h-6 mx-auto mb-2 animate-spin" />
           <p>
             {{ $t("common.loadMore") }}
           </p>
         </div>
-        <div v-else-if="hasMore && articles.length > 0" ref="loadMoreTrigger" class="h-1"></div>
+        <div v-else-if="!listError && !listLoading && hasMore && articles.length > 0" ref="loadMoreTrigger" class="h-1"></div>
       </div>
     </div>
 
-    <Teleport to="body">
       <!-- 删除确认对话框 -->
-      <div v-if="deleteDialog.show" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
-        @click.self="deleteDialog.show = false">
+      <CommonModal v-if="deleteDialog.show" :label="$t('admin.posts.deleteDialog.title')" backdrop-dismiss @dismiss="deleteDialog.show = false">
         <div class="bg-surface text-foreground border border-border rounded-lg shadow-xl p-6 w-full max-w-md"
           @click.stop>
           <div class="flex items-center justify-between mb-4">
             <h3 class="text-lg font-semibold text-foreground">
               {{ $t("admin.posts.deleteDialog.title") }}
             </h3>
-            <button type="button" @click="deleteDialog.show = false" class="text-muted hover:text-foreground">
+            <button type="button" :aria-label="$t('common.toClose')" @click="deleteDialog.show = false" class="text-muted hover:text-foreground">
               <XMarkIcon class="w-5 h-5" />
             </button>
           </div>
+          <p v-if="message.type === 'error' && message.text" role="alert" class="my-2 text-sm text-red-700 dark:text-red-300">{{ message.text }}</p>
           <div class="space-y-4">
             <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
               <div class="flex items-start gap-3">
@@ -305,21 +276,21 @@
             </div>
           </div>
         </div>
-      </div>
+      </CommonModal>
 
       <!-- 翻译确认对话框 -->
-      <div v-if="translateDialog.show"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+      <CommonModal v-if="translateDialog.show" :label="$t('admin.posts.translateDialog.title')" @dismiss="translateDialog.show = false">
         <div class="bg-surface text-foreground border border-border rounded-lg shadow-xl p-6 w-full max-w-lg"
           @click.stop>
           <div class="flex items-center justify-between mb-4">
             <h3 class="text-lg font-semibold text-foreground">
               {{ $t("admin.posts.translateDialog.title") }}
             </h3>
-            <button type="button" @click="translateDialog.show = false" class="text-muted hover:text-foreground">
+            <button type="button" :aria-label="$t('common.toClose')" @click="translateDialog.show = false" class="text-muted hover:text-foreground">
               <XMarkIcon class="w-5 h-5" />
             </button>
           </div>
+          <p v-if="message.type === 'error' && message.text" role="alert" class="my-2 text-sm text-red-700 dark:text-red-300">{{ message.text }}</p>
           <div class="space-y-4">
             <div
               class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
@@ -419,7 +390,7 @@
               </button>
               <button type="button" @click="confirmTranslate"
                 :disabled="translatingArticles.has(translateDialog.articleId)"
-                class="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium flex items-center gap-2">
+                class="px-4 py-2 rounded-lg bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium flex items-center gap-2">
                 <ArrowPathIcon v-if="translatingArticles.has(translateDialog.articleId)" class="w-4 h-4 animate-spin" />
                 {{
                   translatingArticles.has(translateDialog.articleId)
@@ -430,11 +401,10 @@
             </div>
           </div>
         </div>
-      </div>
+      </CommonModal>
 
       <!-- AI生成文章对话框 -->
-      <div v-if="showGenerateArticleModal"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+      <CommonModal v-if="showGenerateArticleModal" :label="$t('admin.posts.generateArticleDialog.title')" @dismiss="showGenerateArticleModal = false">
         <div
           class="bg-surface text-foreground rounded-lg shadow-xl p-6 w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto border border-border"
           @click.stop>
@@ -442,7 +412,7 @@
             <h3 class="text-lg font-semibold text-foreground">
               {{ $t("admin.posts.generateArticleDialog.title") }}
             </h3>
-            <button type="button" @click="showGenerateArticleModal = false"
+            <button type="button" :aria-label="$t('common.toClose')" @click="showGenerateArticleModal = false"
               class="text-muted hover:text-foreground transition-colors">
               <XMarkIcon class="w-5 h-5" />
             </button>
@@ -521,7 +491,7 @@
                 {{ $t("common.cancel") }}
               </button>
               <button type="submit" :disabled="generatingArticle"
-                class="px-4 py-2 rounded-lg bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:from-purple-600 hover:to-pink-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium flex items-center gap-2">
+                class="px-4 py-2 rounded-lg bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium flex items-center gap-2">
                 <ArrowPathIcon v-if="generatingArticle" class="w-4 h-4 animate-spin" />
                 <SparklesIcon v-else class="w-4 h-4" />
                 {{
@@ -533,8 +503,7 @@
             </div>
           </form>
         </div>
-      </div>
-    </Teleport>
+      </CommonModal>
 
     <!-- 访问趋势图组件 -->
     <ArticleVisitLine :show="visitAnalysisDialog.show" :article-id="visitAnalysisDialog.articleId"
@@ -627,6 +596,10 @@ const localePath = useLocalePath();
 const languages = ref<LanguageItem[]>([]);
 const articles = ref<ArticleItem[]>([]);
 const listLoading = ref(true);
+const expandedRow = ref<string | null>(null);
+const listError = ref(false);
+const appendError = ref(false);
+let listVersion = 0;
 const loadingMore = ref(false);
 const hasMore = ref(true);
 const pagination = reactive({
@@ -675,6 +648,16 @@ const filters = reactive({
   sortBy: "createdAt", // "createdAt" | "viewCount" | "updatedAt"
   sortOrder: "desc", // "asc" | "desc"
 });
+
+const filtered = computed(() => !!(filters.search.trim() || filters.categorySlug || filters.tagSlug ||
+  (filters.published && filters.published !== "ALL")));
+const filterFields = computed(() => [
+  { key: "published", label: t("common.status"), options: publishedStatusOptions.value },
+  { key: "categorySlug", label: t("category.title"), options: categoryOptions.value },
+  { key: "tagSlug", label: t("tag.title"), options: tagOptions.value },
+  { key: "sortBy", label: t("admin.posts.filters.sortBy"), options: sortByOptions.value },
+  { key: "sortOrder", label: t("admin.posts.filters.sortOrder"), options: sortOrderOptions.value },
+] as const);
 
 // 消息提示
 const message = reactive({
@@ -950,6 +933,10 @@ const loadArticles = async (page?: number, append: boolean = false) => {
     loadingMore.value = true;
   }
 
+  const version = ++listVersion;
+  listError.value = false;
+  appendError.value = false;
+  if (!append) expandedRow.value = null;
   try {
     const searchQuery = articleListSearchQuery(filters.search || "");
 
@@ -974,30 +961,20 @@ const loadArticles = async (page?: number, append: boolean = false) => {
 
     const response: any = await $fetch("/api/creator/articles", { query });
 
-    if (response?.c === 200) {
-      if (append) {
-        articles.value.push(...response.d.items);
-      } else {
-        articles.value = response.d.items;
-      }
-      Object.assign(pagination, response.d.pagination);
-      hasMore.value =
-        pagination.page < Math.ceil(pagination.total / pagination.pageSize);
-      // 字典数据在系统初始化时已全部加载，直接使用即可
-    }
+    if (version !== listVersion) return;
+    if (response?.c !== 200 || !response.d) throw new Error(response?.m || t("common.requestFailed"));
+    if (append) articles.value.push(...response.d.items);
+    else articles.value = response.d.items;
+    Object.assign(pagination, response.d.pagination);
+    hasMore.value = pagination.page < Math.ceil(pagination.total / pagination.pageSize);
   } catch (err: any) {
-    console.error("加载文章失败", err);
+    if (version !== listVersion) return;
+    if (append) appendError.value = true;
+    else listError.value = true;
   } finally {
-    listLoading.value = false;
-    loadingMore.value = false;
-    // 数据加载完成后，重新设置 observer
-    if (hasMore.value && articles.value.length > 0) {
-      nextTick(() => {
-        if (loadMoreTrigger.value && observer) {
-          observer.disconnect();
-          observer.observe(loadMoreTrigger.value);
-        }
-      });
+    if (version === listVersion) {
+      listLoading.value = false;
+      loadingMore.value = false;
     }
   }
 };
@@ -1447,6 +1424,7 @@ const setupInfiniteScroll = () => {
       if (
         entries[0]?.isIntersecting &&
         hasMore.value &&
+        !listError.value && !appendError.value &&
         !loadingMore.value &&
         !listLoading.value
       ) {
@@ -1493,17 +1471,11 @@ watch(
   { deep: true }
 );
 
-// 监听数据变化，重新设置 observer
-watch([hasMore, () => articles.value.length], () => {
-  if (hasMore.value && articles.value.length > 0) {
-    nextTick(() => {
-      if (loadMoreTrigger.value && observer) {
-        observer.disconnect();
-        observer.observe(loadMoreTrigger.value);
-      }
-    });
-  }
-});
+// Observe the actual sentinel after every replace, append or retry, even when the count is unchanged.
+watch(loadMoreTrigger, (current, previous) => {
+  if (previous) observer?.unobserve(previous);
+  if (current) observer?.observe(current);
+}, { flush: "post" });
 
 onMounted(async () => {
   console.log("[posts] mounted, start loading data");
@@ -1525,3 +1497,49 @@ onUnmounted(() => {
   observer?.disconnect();
 });
 </script>
+
+<style scoped>
+.posts-workspace { container-type: inline-size; }
+.post-tools button, .row-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  min-height: 2.5rem;
+  padding: .5rem .75rem;
+  font-size: .875rem;
+  font-weight: 500;
+  border-radius: .5rem;
+}
+.post-tools svg { width: 1rem; height: 1rem; flex-shrink: 0; }
+.post-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); gap: .75rem; }
+.post-row { overflow-wrap: anywhere; }
+.row-preview::after { content: ""; position: absolute; inset: 0; }
+.row-preview:hover { color: var(--ui-link); }
+.row-actions, .secondary-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+.row-actions { position: relative; width: 100%; }
+.row-actions button { padding: .375rem .5rem; font-size: .8125rem; }
+.row-actions button:hover { background-color: rgb(var(--color-surface-muted)); text-decoration: underline; }
+.row-actions button:disabled { opacity: .6; }
+.secondary-actions { display: none; width: 100%; color: rgb(var(--color-muted)); }
+.secondary-actions.expanded { display: flex; }
+.secondary-actions button:last-child {
+  color: #b91c1c;
+  border-inline-start: 1px solid rgb(var(--color-border));
+  margin-inline-start: .375rem;
+}
+.dark .secondary-actions button:last-child { color: #fca5a5; }
+@container (min-width: 62rem) {
+  .row-actions { width: auto; max-width: 58%; justify-content: end; }
+  .row-actions .more-toggle { display: none; }
+  .secondary-actions { display: flex; width: auto; }
+}
+@media (min-width: 1024px) and (min-height: 760px) {
+  .posts-workspace { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+  .posts-workspace > :not(.post-list) { flex-shrink: 0; }
+  .post-list { overflow-y: auto; min-height: min(12rem, 100%); }
+}
+@media (pointer: coarse) {
+  .row-actions button, .post-tools button { min-height: 44px; }
+}
+</style>

@@ -5,67 +5,65 @@
         <h2 class="text-xl font-semibold">{{ $t("admin.dashboard.siteOverview") }}</h2>
       </div>
     </div>
-    <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-10 gap-3">
-      <div class="rounded-xl border border-border p-3">
-        <p class="text-xs text-muted">{{ $t("admin.dashboard.stats.totalVisitCount") }}</p>
-        <p class="text-xl font-semibold mt-1">{{ totalVisitStats.totalVisitCount ?? "-" }}</p>
+    <div class="metric-groups">
+      <div class="metric-group">
+        <div class="metric-cell">
+          <p class="text-[.8125rem] text-muted">{{ $t("admin.dashboard.stats.totalVisitCount") }}</p>
+          <p class="text-xl font-semibold mt-1">{{ totalVisitStats?.totalVisitCount ?? "—" }}</p>
+        </div>
+        <div class="metric-cell">
+          <p class="text-[.8125rem] text-muted">{{ $t("admin.dashboard.stats.totalHumanVisitCount") }}</p>
+          <p class="text-xl font-semibold mt-1 text-emerald-700 dark:text-emerald-300">{{ totalVisitStats?.totalHumanVisitCount ?? "—" }}</p>
+        </div>
+        <div class="metric-cell">
+          <p class="text-[.8125rem] text-muted">{{ $t("admin.dashboard.stats.totalBotVisitCount") }}</p>
+          <p class="text-xl font-semibold mt-1 text-amber-700 dark:text-amber-300">{{ totalVisitStats?.totalBotVisitCount ?? "—" }}</p>
+        </div>
       </div>
-      <div class="rounded-xl border border-border p-3">
-        <p class="text-xs text-muted">{{ $t("admin.dashboard.stats.totalHumanVisitCount") }}</p>
-        <p class="text-xl font-semibold mt-1 text-emerald-500">{{ totalVisitStats.totalHumanVisitCount ?? "-" }}</p>
+      <div class="metric-group">
+        <div class="metric-cell">
+          <p class="text-[.8125rem] text-muted">{{ $t("admin.dashboard.stats.totalArticles") }}</p>
+          <p class="text-xl font-semibold mt-1">{{ stats?.totalArticles ?? "—" }}</p>
+        </div>
+        <div class="metric-cell">
+          <p class="text-[.8125rem] text-muted">{{ $t("admin.dashboard.stats.published") }}</p>
+          <p class="text-xl font-semibold mt-1">{{ stats?.publishedArticles ?? "—" }}</p>
+        </div>
+        <div class="metric-cell">
+          <p class="text-[.8125rem] text-muted">{{ $t("admin.dashboard.stats.drafts") }}</p>
+          <p class="text-xl font-semibold mt-1">{{ stats?.draftArticles ?? "—" }}</p>
+        </div>
       </div>
-      <div class="rounded-xl border border-border p-3">
-        <p class="text-xs text-muted">{{ $t("admin.dashboard.stats.totalBotVisitCount") }}</p>
-        <p class="text-xl font-semibold mt-1 text-amber-500">{{ totalVisitStats.totalBotVisitCount ?? "-" }}</p>
-      </div>
-      <div class="rounded-xl border border-border p-3">
-        <p class="text-xs text-muted">{{ $t("admin.dashboard.stats.totalArticles") }}</p>
-        <p class="text-xl font-semibold mt-1">{{ stats.totalArticles || 0 }}</p>
-      </div>
-      <div class="rounded-xl border border-border p-3">
-        <p class="text-xs text-muted">{{ $t("admin.dashboard.stats.published") }}</p>
-        <p class="text-xl font-semibold mt-1">{{ stats.publishedArticles || 0 }}</p>
-      </div>
-      <div class="rounded-xl border border-border p-3">
-        <p class="text-xs text-muted">{{ $t("admin.dashboard.stats.drafts") }}</p>
-        <p class="text-xl font-semibold mt-1">{{ stats.draftArticles || 0 }}</p>
-      </div>
-      <div class="rounded-xl border border-border p-3">
-        <p class="text-xs text-muted">{{ $t("admin.dashboard.enabledLanguages") }}</p>
-        <p class="text-xl font-semibold mt-1">{{ stats.languageCount || 0 }}</p>
-      </div>
-      <div class="rounded-xl border border-border p-3">
-        <p class="text-xs text-muted">{{ $t("admin.dashboard.themeCount") }}</p>
-        <p class="text-xl font-semibold mt-1">{{ stats.themeCount || 0 }}</p>
-      </div>
-      <NuxtLink :to="localePath('/admin/users')"
-        class="rounded-xl border border-border p-3 hover:bg-surface-muted transition-colors cursor-pointer block">
-        <p class="text-xs text-muted">{{ $t("admin.dashboard.stats.userCount") }}</p>
-        <p class="text-xl font-semibold mt-1">{{ userCount }}</p>
-      </NuxtLink>
-      <NuxtLink :to="localePath('/admin/creatorapplications')"
-        class="rounded-xl border border-border p-3 hover:bg-surface-muted transition-colors cursor-pointer block">
-        <p class="text-xs text-muted">{{ $t("admin.dashboard.stats.pendingCreatorApplications") }}</p>
-        <p class="text-xl font-semibold mt-1" :class="pendingApplicationCount > 0 ? 'text-red-500' : ''">
-          {{ pendingApplicationCount }}
-        </p>
-      </NuxtLink>
-      <!-- <div class="rounded-xl border border-border p-3">
-          <p class="text-xs text-muted">{{ $t("admin.dashboard.lastUpdated") }}</p>
-          <p class="text-sm font-medium mt-1 truncate">{{ stats.lastUpdatedTitle || $t("admin.dashboard.noUpdate") }}
+      <div class="metric-group">
+        <div class="metric-cell">
+          <p class="text-[.8125rem] text-muted">{{ $t("admin.dashboard.enabledLanguages") }}</p>
+          <p class="text-xl font-semibold mt-1">{{ stats?.languageCount ?? "—" }}</p>
+        </div>
+        <div class="metric-cell">
+          <p class="text-[.8125rem] text-muted">{{ $t("admin.dashboard.themeCount") }}</p>
+          <p class="text-xl font-semibold mt-1">{{ stats?.themeCount ?? "—" }}</p>
+        </div>
+        <NuxtLink :to="localePath('/admin/users')"
+          class="metric-cell hover:bg-surface-muted transition-colors cursor-pointer block">
+          <p class="text-[.8125rem] text-muted">{{ $t("admin.dashboard.stats.userCount") }}</p>
+          <p class="text-xl font-semibold mt-1"><span v-if="userCount === null" class="text-sm font-normal">{{ $t("common.unavailable") }}</span><span v-else>{{ userCount ?? "…" }}</span></p>
+        </NuxtLink>
+        <NuxtLink :to="localePath('/admin/creatorapplications')"
+          class="metric-cell hover:bg-surface-muted transition-colors cursor-pointer block">
+          <p class="text-[.8125rem] text-muted">{{ $t("admin.dashboard.stats.pendingCreatorApplications") }}</p>
+          <p class="text-xl font-semibold mt-1" :class="(pendingApplicationCount ?? 0) > 0 ? 'text-red-700 dark:text-red-300' : ''">
+            <span v-if="pendingApplicationCount === null" class="text-sm font-normal">{{ $t("common.unavailable") }}</span><span v-else>{{ pendingApplicationCount ?? "…" }}</span>
           </p>
-          <p v-if="stats.lastUpdatedAt" class="text-xs text-muted mt-1 truncate">
-            {{ formatDate(stats.lastUpdatedAt) }}
-          </p>
-        </div> -->
+        </NuxtLink>
+      </div>
     </div>
 
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="text-xl font-semibold">{{ $t("admin.dashboard.visitBoard") }}</h2>
       </div>
-      <div class="flex items-center gap-2">
-        <button v-for="option in [7, 30, 100]" :key="option" type="button" :class="[
+      <div class="flex flex-wrap items-center gap-2">
+        <button v-for="option in [7, 30, 100]" :key="option" type="button" :aria-pressed="selectedDays === option" :class="[
           'px-3 py-1.5 text-xs rounded-lg transition border',
           selectedDays === option
             ? 'bg-primary-600 text-white border-primary-600'
@@ -116,13 +114,13 @@
           </div>
           <div class="rounded-lg border border-border p-2">
             <p class="text-[11px] text-muted">{{ $t("admin.dashboard.humanVisits") }}</p>
-            <p class="text-base font-semibold text-emerald-500">
+            <p class="text-base font-semibold text-emerald-700 dark:text-emerald-300">
               {{ trendSummary.humanVisits }}
             </p>
           </div>
           <div class="rounded-lg border border-border p-2">
             <p class="text-[11px] text-muted">{{ $t("admin.dashboard.botVisits") }}</p>
-            <p class="text-base font-semibold text-amber-500">
+            <p class="text-base font-semibold text-amber-700 dark:text-amber-300">
               {{ trendSummary.botVisits }}
             </p>
           </div>
@@ -215,11 +213,11 @@
             </div>
             <div class="flex items-center justify-between">
               <span class="text-muted">{{ $t("admin.dashboard.humanVisits") }}</span>
-              <span class="font-semibold text-emerald-500">{{ todayStats.todayHumanVisitCount }}</span>
+              <span class="font-semibold text-emerald-700 dark:text-emerald-300">{{ todayStats.todayHumanVisitCount }}</span>
             </div>
             <div class="flex items-center justify-between">
               <span class="text-muted">{{ $t("admin.dashboard.botVisits") }}</span>
-              <span class="font-semibold text-amber-500">{{ todayStats.todayBotVisitCount }}</span>
+              <span class="font-semibold text-amber-700 dark:text-amber-300">{{ todayStats.todayBotVisitCount }}</span>
             </div>
             <div class="flex items-center justify-between">
               <span class="text-muted">{{ $t("admin.dashboard.humanIps") }}</span>
@@ -294,26 +292,13 @@ const stats = ref<{
   lastUpdatedAt: string | null;
   languageCount: number;
   themeCount: number;
-}>({
-  totalArticles: 0,
-  publishedArticles: 0,
-  draftArticles: 0,
-  totalViews: 0,
-  lastUpdatedTitle: null,
-  lastUpdatedAt: null,
-  languageCount: 0,
-  themeCount: 0,
-});
+}>();
 
 const totalVisitStats = ref<{
   totalVisitCount: number;
   totalHumanVisitCount: number;
   totalBotVisitCount: number;
-}>({
-  totalVisitCount: 0,
-  totalHumanVisitCount: 0,
-  totalBotVisitCount: 0,
-});
+}>();
 
 const todayVisitLoading = ref(false);
 const todayStats = ref<{
@@ -332,8 +317,8 @@ const todayStats = ref<{
   topBotVendors: [],
 });
 
-const userCount = ref(0);
-const pendingApplicationCount = ref(0);
+const userCount = ref<number | null>();
+const pendingApplicationCount = ref<number | null>();
 
 const rankingLoading = ref(false);
 const rankingAll = ref<RankingItem[]>([]);
@@ -380,6 +365,7 @@ const loadStats = async () => {
 
     stats.value = data;
   } catch (error) {
+    stats.value = undefined;
     console.error("加载站点统计数据失败:", error);
   } finally {
     statsLoading.value = false;
@@ -395,6 +381,7 @@ const loadTotalVisit = async () => {
     }>("/api/admin/analyze/total-visit");
     totalVisitStats.value = data;
   } catch (error) {
+    totalVisitStats.value = undefined;
     console.error("加载总访问量失败:", error);
   }
 };
@@ -405,7 +392,7 @@ const loadUserCount = async () => {
     userCount.value = data.userCount ?? 0;
   } catch (error) {
     console.error("加载用户数量失败:", error);
-    userCount.value = 0;
+    userCount.value = null;
   }
 };
 
@@ -417,7 +404,7 @@ const loadPendingApplications = async () => {
     pendingApplicationCount.value = data.pendingCount ?? 0;
   } catch (error) {
     console.error("加载待审批创作者申请数量失败:", error);
-    pendingApplicationCount.value = 0;
+    pendingApplicationCount.value = null;
   }
 };
 
@@ -675,7 +662,7 @@ const trendChartOption = computed(() => {
         itemStyle: {
           color: humanLineColor,
         },
-        symbol: "circle",
+        symbol: "diamond",
         symbolSize: 4,
       },
       {
@@ -686,7 +673,8 @@ const trendChartOption = computed(() => {
         itemStyle: {
           color: botLineColor,
         },
-        symbol: "circle",
+        lineStyle: { type: "dashed" },
+        symbol: "rect",
         symbolSize: 4,
       },
     ],
@@ -710,3 +698,20 @@ const refreshAll = async () => {
   ]);
 };
 </script>
+
+<style scoped>
+.metric-groups { display: flex; flex-wrap: wrap; gap: .75rem; }
+.metric-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+  flex: 3 1 21rem;
+  border-radius: .75rem;
+  background: rgb(var(--color-surface-muted));
+  padding: .25rem;
+}
+.metric-group:last-child { flex: 4 1 28rem; }
+.metric-cell { min-width: 0; overflow-wrap: anywhere; padding: .75rem; font-variant-numeric: tabular-nums; }
+a.metric-cell { border-radius: .5rem; }
+a.metric-cell:hover { background-color: var(--ui-active); }
+a.metric-cell p:first-child::after { content: " ↗"; }
+</style>

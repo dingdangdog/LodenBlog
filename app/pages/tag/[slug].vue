@@ -2,15 +2,15 @@
   <div class="container mx-auto px-2 md:px-4 py-4 md:py-8 max-w-6xl min-h-full">
     <!-- Tag列表 -->
     <div class="mb-8">
-      <h2 class="text-xl font-semibold mb-4 text-gray-900 dark:text-white">
+      <h2 class="text-xl font-semibold mb-4 text-foreground">
         {{ $t("tag.title") }}
       </h2>
       <div class="flex flex-wrap gap-2">
         <NuxtLink v-for="tag in allTags" :key="tag.slug" :to="localePath(`/tag/${tag.slug}`)" :class="[
           'px-4 py-2 rounded-lg text-sm font-medium transition-all',
           currentTagSlug === tag.slug
-            ? 'bg-purple-600 text-white shadow-md'
-            : 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 hover:bg-purple-200 dark:hover:bg-purple-900/50',
+            ? 'ui-selected'
+            : 'bg-surface-muted text-foreground hover:underline',
         ]">
           {{ tag.name }}
           <span v-if="tag.count !== undefined" class="text-xs opacity-75 ml-1">({{ tag.count }})</span>
@@ -23,7 +23,7 @@
       <ArrowPathIcon class="w-8 h-8 mx-auto mb-2 animate-spin" />
       <p>{{ $t("common.loading") }}</p>
     </div>
-    <div v-else-if="articles && articles.length > 0" class="space-y-6">
+    <div v-else-if="articles && articles.length > 0" class="min-w-0">
       <CommonArticleCard v-for="article in articles" :key="article.id" :article="article" :category-name="article.categorySlug
         ? getCategoryName(article.categorySlug)
         : undefined

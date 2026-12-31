@@ -1,11 +1,19 @@
 <template>
-  <article v-if="article" class="space-y-6">
+  <article v-if="article" :lang="article.languageCode" class="reading-article min-w-0 space-y-6 [overflow-wrap:anywhere]">
     <header class="space-y-4">
-      <h1 class="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white">
-        <!-- <CommonArticleAccessBadge :access-type="article.accessType" size="lg"
-          class="mr-3 -translate-y-1 align-middle" /> -->
-        <span class="align-middle">{{ article.title }}</span>
-      </h1>
+      <h1 class="reading-title font-bold text-foreground">{{ article.title }}</h1>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
+        <CommonArticleAuthor v-if="article.author" :author="article.author" detail @click="handleAuthorClick" />
+        <span>{{ formattedDate }}</span>
+        <div v-if="$slots.tools" class="ml-auto"><slot name="tools" /></div>
+      </div>
+      <div v-if="(article.categorySlug && categoryName) || tagNames?.length" class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+        <NuxtLink v-if="article.categorySlug && categoryName" :to="categoryPath" @click="handleCategoryClick"
+          class="ui-link font-medium">{{ categoryName }}</NuxtLink>
+        <NuxtLink v-for="(tagName, index) in tagNames" :key="article.tagSlugs?.[index]"
+          :to="getTagPath(article.tagSlugs?.[index])" @click="handleTagClick(article.tagSlugs?.[index])"
+          class="text-muted hover:underline underline-offset-4">#{{ tagName }}</NuxtLink>
+      </div>
       <div v-if="isGated" class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-sm"
         :class="accessTone.panel">
         <component :is="article.locked ? LockClosedIcon : LockOpenIcon" class="h-4 w-4 shrink-0"
@@ -17,74 +25,22 @@
           {{ $t("column.inColumn", { title: article.column.title }) }}
         </NuxtLink>
       </div>
-      <div class="flex items-center gap-2 flex-wrap">
-        <p class="text-sm text-primary-600 uppercase tracking-wide">
-          {{ formattedDate }}
-        </p>
-        <NuxtLink v-if="article.categorySlug && categoryName" :to="categoryPath" @click="handleCategoryClick"
-          class="px-2 py-1 rounded text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-colors">
-          {{ categoryName }}
-        </NuxtLink>
-        <NuxtLink v-for="(tagName, index) in tagNames" :key="article.tagSlugs?.[index]"
-          :to="getTagPath(article.tagSlugs?.[index])" @click="handleTagClick(article.tagSlugs?.[index])"
-          class="px-2 py-1 rounded text-xs font-medium bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 hover:bg-purple-200 dark:hover:bg-purple-900/50 transition-colors">
-          {{ tagName }}
-        </NuxtLink>
-      </div>
-      <p v-if="article.excerpt" class="text-xs text-gray-500 dark:text-gray-400 italic">
-        {{ article.excerpt }}
-      </p>
-      <!-- 作者信息 -->
-      <div v-if="article.author" class="flex items-center gap-3 pt-2 border-t border-gray-200 dark:border-gray-700">
-        <NuxtLink v-if="article.author.creatorKey" :to="authorPath" @click="handleAuthorClick"
-          class="flex items-center gap-3 hover:opacity-80 transition-opacity">
-          <img v-if="article.author.avatar" :src="normalizeAvatarUrl(article.author.avatar)" :alt="article.author.name"
-            class="w-8 h-8 md:w-10 md:h-10 rounded-full object-cover border border-gray-200 dark:border-gray-700" />
-          <div v-else
-            class="w-8 h-8 md:w-10 md:h-10 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-gray-500 dark:text-gray-400 text-sm font-medium">
-            {{ article.author.name?.charAt(0)?.toUpperCase() || "?" }}
-          </div>
-          <div>
-            <p class="text-sm font-medium text-gray-900 dark:text-white">
-              {{ article.author.name }}
-            </p>
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-              @{{ article.author.creatorKey }}
-            </p>
-          </div>
-        </NuxtLink>
-        <div v-else class="flex items-center gap-3">
-          <img v-if="article.author.avatar" :src="normalizeAvatarUrl(article.author.avatar)" :alt="article.author.name"
-            class="w-8 h-8 md:w-10 md:h-10 rounded-full object-cover border border-gray-200 dark:border-gray-700" />
-          <div v-else
-            class="w-8 h-8 md:w-10 md:h-10 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-gray-500 dark:text-gray-400 text-sm font-medium">
-            {{ article.author.name?.charAt(0)?.toUpperCase() || "?" }}
-          </div>
-          <div>
-            <p class="text-sm font-medium text-gray-900 dark:text-white">
-              {{ article.author.name }}
-            </p>
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-              @{{ article.author.creatorKey }}
-            </p>
-          </div>
-        </div>
-      </div>
+      <p v-if="article.excerpt" class="text-base leading-relaxed text-muted md:text-lg">{{ article.excerpt }}</p>
     </header>
 
-    <div v-if="article.featuredImage" class="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">
+    <div v-if="article.featuredImage" class="overflow-hidden rounded-xl border border-border">
       <img :src="article.featuredImage" :alt="article.title" class="w-full h-auto object-cover" />
     </div>
 
-    <div :class="{ 'preview-fade': hasPreview }">
+    <div>
       <MarkdownRenderer :content="article.content" :show-catalog="props.showToc && !article.locked"
         :enable-in-article-ads="enableInArticleAds && !article.locked" />
     </div>
 
     <template v-if="article.locked">
-      <div v-if="hasPreview" class="flex items-center gap-4" aria-hidden="true">
+      <div v-if="hasPreview" class="flex items-center gap-4">
         <div class="h-px flex-1 bg-gradient-to-r from-transparent to-border"></div>
-        <span class="text-xs font-medium tracking-wide text-muted">{{ $t("column.previewEnd") }}</span>
+        <span class="text-sm font-medium tracking-wide text-muted">{{ $t("column.previewEnd") }}</span>
         <div class="h-px flex-1 bg-gradient-to-l from-transparent to-border"></div>
       </div>
 
@@ -153,15 +109,16 @@
             <BookmarkIcon class="w-4 h-4" />
             {{ $t("article.bookmarkLoginHint") }}
           </NuxtLink>
-          <button v-else type="button" :disabled="bookmarkLoading"
+          <button v-else type="button" :disabled="bookmarkLoading" :aria-pressed="bookmarked" :aria-busy="bookmarkLoading"
             class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-colors disabled:opacity-50"
             :class="bookmarked
               ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 border-primary-200 dark:border-primary-800 hover:bg-primary-200 dark:hover:bg-primary-900/50'
               : 'bg-surface-muted text-foreground hover:bg-surface border-border'
               " @click="toggleBookmark">
-            <BookmarkIcon v-if="!bookmarked" class="w-4 h-4" />
+            <span v-if="bookmarkLoading" role="status">{{ $t("common.loading") }}</span>
+            <BookmarkIcon v-else-if="!bookmarked" class="w-4 h-4" />
             <BookmarkSolidIcon v-else class="w-4 h-4" />
-            <span>
+            <span v-if="!bookmarkLoading">
               {{ bookmarked ? $t("article.bookmarked") : $t("article.bookmark") }}
               <span v-if="bookmarkCount !== null" class="ml-1 text-xs text-muted">
                 ({{ bookmarkCount }})
@@ -172,6 +129,7 @@
       </div>
     </div>
 
+    <p v-if="bookmarkError" role="alert" class="text-center text-sm text-muted">{{ $t("common.requestFailed") }}</p>
     <CommentSection v-if="article && !hideComments" :article-base-id="article.id" />
   </article>
 </template>
@@ -188,7 +146,6 @@ import {
 } from "@heroicons/vue/20/solid";
 import MarkdownRenderer from "~/components/MarkdownRenderer.vue";
 import CommentSection from "~/components/common/CommentSection.vue";
-import { normalizeAvatarUrl } from "~/utils/avatar";
 import type { Article } from "~~/utils/models";
 
 interface Props {
@@ -221,6 +178,7 @@ const emit = defineEmits<{
 }>();
 
 const bookmarkLoading = ref(false);
+const bookmarkError = ref(false);
 const bookmarked = ref(props.bookmarked);
 const bookmarkCount = ref<number | null>(
   props.article?.bookmarkCount ?? null
@@ -237,6 +195,7 @@ watch(
 const toggleBookmark = async () => {
   if (!props.articleBaseId || bookmarkLoading.value) return;
   bookmarkLoading.value = true;
+  bookmarkError.value = false;
   try {
     if (bookmarked.value) {
       await $fetch(`/api/entry/bookmarks/${props.articleBaseId}`, {
@@ -261,7 +220,7 @@ const toggleBookmark = async () => {
       }
     }
   } catch {
-    // 错误可 toast 提示，此处保持静默
+    bookmarkError.value = true;
   } finally {
     bookmarkLoading.value = false;
   }
@@ -314,11 +273,6 @@ const categoryPath = computed(() => {
   return localePath(`/category/${props.article.categorySlug}`);
 });
 
-const authorPath = computed(() => {
-  if (!props.article?.author?.creatorKey) return "";
-  return localePath(`/author/${props.article.author.creatorKey}`);
-});
-
 const getTagPath = (tagSlug?: string) => {
   if (!tagSlug) return "";
   return localePath(`/tag/${tagSlug}`);
@@ -344,8 +298,19 @@ const handleAuthorClick = () => {
 </script>
 
 <style scoped>
-.preview-fade {
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 8rem), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 8rem), transparent);
+.reading-article {
+  max-width: 68ch;
+  margin-inline: auto;
+  font-size: 1.125rem;
+}
+.reading-article:is(:lang(zh), :lang(ja)) { max-width: 38em; }
+.reading-title {
+  font-family: Georgia, "Songti SC", "Yu Mincho", SimSun, serif;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+@media (max-width: 799px) {
+  .reading-article { font-size: 1.0625rem; }
 }
 </style>

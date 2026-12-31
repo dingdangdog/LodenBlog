@@ -1,20 +1,22 @@
 <template>
   <header ref="headerRef"
-    class="bg-surface text-foreground shadow sticky top-0 left-0 right-0 z-50 transition-transform duration-300 ease-in-out"
+    @focusin="isHeaderHidden = false" class="site-header bg-surface text-foreground border-b border-border sticky top-0 left-0 right-0 z-50 transition-transform duration-300 ease-in-out"
     :class="{ '-translate-y-full': isHeaderHidden }">
-    <div class="container mx-auto p-2 md:p-4 flex items-center justify-between">
-      <NuxtLink :to="localePath('/')" class="flex items-center gap-2">
-        <img :src="logoUrl" :alt="appStore.siteTitle" class="h-10 w-auto rounded-full" />
-        <span class="text-xl font-bold">
+    <div class="max-w-7xl mx-auto px-3 md:px-6 py-2 md:py-3 flex items-center justify-between">
+      <NuxtLink :to="localePath('/')" class="flex min-w-0 items-center gap-2">
+        <img :src="logoUrl" :alt="appStore.siteTitle" class="h-8 md:h-10 w-auto rounded-full" />
+        <span class="truncate text-lg md:text-xl font-bold">
           {{ appStore.siteTitle }}
         </span>
       </NuxtLink>
-      <nav class="flex items-center gap-2 md:gap-4">
+      <nav class="flex shrink-0 items-center gap-0 sm:gap-2 md:gap-4">
         <!-- 搜索按钮 -->
-        <button @click="showSearchModal = true"
-          class="p-2 rounded-md hover:bg-surface-muted transition-colors text-muted hover:text-foreground"
+        <button @click="showSearchModal = true" :aria-label="$t('common.search')" aria-haspopup="dialog"
+          class="flex items-center justify-center gap-2 text-sm p-2 rounded-md hover:bg-surface-muted transition-colors text-muted hover:text-foreground"
           :title="$t('common.search')">
           <MagnifyingGlassIcon class="w-5 h-5" />
+          <span class="hidden md:inline">{{ $t("common.search") }}</span>
+          <kbd class="hidden lg:inline px-1.5 py-0.5 rounded border border-border text-xs">{{ shortcut }}</kbd>
         </button>
         <!-- 语言切换下拉选择 -->
         <AppLanguageSwitcher />
@@ -33,7 +35,7 @@
         </div>
         <!-- 用户菜单 -->
         <div v-else ref="userMenuRef" class="relative">
-          <button @click="showUserMenu = !showUserMenu"
+          <button :aria-expanded="showUserMenu" :aria-label="$t('header.user.profile')" @click="showUserMenu = !showUserMenu"
             class="flex items-center gap-1 md:gap-2 p-1 md:p-2 rounded-md hover:bg-surface-muted transition-colors">
             <img v-if="userAvatar" :src="userAvatar" :alt="(user as any)?.name || ''"
               class="w-8 h-8 rounded-full object-cover border border-border" />
@@ -41,7 +43,7 @@
               class="w-8 h-8 rounded-full bg-primary-500 flex items-center justify-center text-white text-sm font-medium">
               {{ ((user as any)?.name || "U").charAt(0).toUpperCase() }}
             </span>
-            <span class="text-sm font-medium hidden sm:inline">
+            <span class="max-w-36 truncate text-sm font-medium hidden sm:inline">
               {{ (user as any)?.name }}
             </span>
           </button>
@@ -69,67 +71,9 @@
       </nav>
     </div>
 
-    <!-- 搜索弹窗 -->
-    <div v-if="showSearchModal"
-      class="fixed inset-0 z-[100] bg-black bg-opacity-50 flex items-start justify-center pt-20 md:pt-32"
-      @click.self="closeSearchModal">
-      <div class="bg-surface text-foreground rounded-2xl shadow-xl w-full max-w-2xl mx-4 border border-border"
-        @click.stop>
-        <!-- 搜索输入框 -->
-        <div class="p-4 border-b border-border">
-          <div class="relative">
-            <MagnifyingGlassIcon class="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-muted" />
-            <input ref="searchInputRef" v-model="searchKeyword" type="text"
-              :placeholder="$t('common.searchPlaceholder')"
-              class="w-full pl-10 pr-4 py-3 rounded-lg border border-border bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-primary-500"
-              @input="handleSearchInput" @keydown.esc="closeSearchModal" @keydown.down.prevent="selectNext"
-              @keydown.up.prevent="selectPrev" @keydown.enter.prevent="selectArticle" />
-          </div>
-          <div class="mt-2 text-xs text-muted flex items-start justify-between gap-3">
-            <div v-if="parsedKeywords.length > 1" class="flex flex-wrap gap-1 min-w-0">
-              <span v-for="keyword in parsedKeywords" :key="keyword"
-                class="px-1.5 py-0.5 rounded bg-surface-muted text-foreground/80">
-                {{ keyword }}
-              </span>
-            </div>
-            <span v-else class="min-w-0">{{ $t("common.searchKeywordsHint") }}</span>
-            <span class="flex items-center gap-2 shrink-0">
-              <kbd class="px-2 py-1 bg-surface-muted rounded text-xs">Esc</kbd>
-              <span>{{ $t("common.toClose") }}</span>
-            </span>
-          </div>
-        </div>
+    <AppArticleSearch v-if="showSearchModal" @close="showSearchModal = false" />
 
-        <!-- 搜索结果列表 -->
-        <div class="max-h-[60vh] overflow-y-auto">
-          <div v-if="searchLoading" class="p-8 text-center text-muted">
-            <ArrowPathIcon class="w-6 h-6 animate-spin mx-auto mb-2" />
-            <p>{{ $t("common.loading") }}</p>
-          </div>
-          <div v-else-if="searchResults.length === 0 && searchKeyword.trim()" class="p-8 text-center text-muted">
-            <p>{{ $t("common.noResults") }}</p>
-          </div>
-          <div v-else-if="searchResults.length === 0 && !searchKeyword.trim()" class="p-8 text-center text-muted">
-            <p>{{ $t("common.searchKeywordsHint") }}</p>
-          </div>
-          <div v-else class="divide-y divide-border">
-            <button v-for="(article, index) in searchResults" :key="article.id" @click="goToArticle(article)" :class="[
-              'w-full text-left px-4 py-3 hover:bg-surface-muted transition-colors',
-              selectedIndex === index && 'bg-surface-muted',
-            ]">
-              <div class="font-medium text-foreground">{{ article.title }}</div>
-              <div class="text-xs text-muted mt-1">
-                {{ getArticlePath(article) }}
-              </div>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 退出登录确认对话框 -->
-    <div v-if="showLogoutDialog" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
-      @click.self="showLogoutDialog = false">
+    <CommonModal v-if="showLogoutDialog" :label="$t('common.logout')" backdrop-dismiss @dismiss="showLogoutDialog = false">
       <div class="bg-surface text-foreground rounded-lg shadow-xl p-6 w-full max-w-md border border-border" @click.stop>
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-lg font-semibold text-foreground">
@@ -157,7 +101,7 @@
           </div>
         </div>
       </div>
-    </div>
+    </CommonModal>
   </header>
 </template>
 
@@ -169,9 +113,6 @@ import {
   ArrowPathIcon,
   MagnifyingGlassIcon,
 } from "@heroicons/vue/24/outline";
-import { api } from "~/utils/api";
-import { splitSearchKeywords } from "~~/utils/search-keywords";
-
 const localePath = useLocalePath();
 const appStore = useAppStore();
 const { data: session, signOut } = useAuth();
@@ -205,20 +146,13 @@ const AUTH_COOKIE_NAMES = [
 
 // 搜索相关
 const showSearchModal = ref(false);
-const searchKeyword = ref("");
-const searchResults = ref<
-  Array<{
-    id: string;
-    slug: string;
-    title: string;
-    languageCode: string;
-  }>
->([]);
-const searchLoading = ref(false);
-const searchInputRef = ref<HTMLInputElement | null>(null);
-const selectedIndex = ref(-1);
-let searchTimeout: NodeJS.Timeout | null = null;
-const parsedKeywords = computed(() => splitSearchKeywords(searchKeyword.value));
+const shortcut = ref("Ctrl K");
+watch(showSearchModal, open => {
+  if (open) {
+    isHeaderHidden.value = false;
+    showUserMenu.value = false;
+  }
+});
 
 // 滚动隐藏/显示相关
 const headerRef = ref<HTMLElement | null>(null);
@@ -316,7 +250,8 @@ const handleScroll = () => {
   const currentScrollY = window.scrollY;
 
   // 如果滚动距离小于阈值，始终显示 header
-  if (currentScrollY < scrollThreshold) {
+  if (currentScrollY < scrollThreshold || showSearchModal.value || showUserMenu.value ||
+    headerRef.value?.matches(":focus-within") || headerRef.value?.querySelector('[aria-expanded="true"]')) {
     isHeaderHidden.value = false;
     lastScrollY.value = currentScrollY;
     return;
@@ -334,107 +269,8 @@ const handleScroll = () => {
   lastScrollY.value = currentScrollY;
 };
 
-// 搜索功能
-const handleSearchInput = () => {
-  selectedIndex.value = -1;
-  if (searchTimeout) {
-    clearTimeout(searchTimeout);
-  }
-  searchTimeout = setTimeout(() => {
-    performSearch();
-  }, 300);
-};
-
-const performSearch = async () => {
-  const keyword = searchKeyword.value.trim();
-  if (!keyword || parsedKeywords.value.length === 0) {
-    searchResults.value = [];
-    return;
-  }
-
-  searchLoading.value = true;
-  try {
-    const result = await api.get<{
-      articles: Array<{
-        id: string;
-        slug: string;
-        title: string;
-        languageCode: string;
-      }>;
-    }>("/api/articles/search", {
-      query: { keyword },
-    });
-    searchResults.value = result.articles || [];
-  } catch (error) {
-    console.error("搜索失败:", error);
-    searchResults.value = [];
-  } finally {
-    searchLoading.value = false;
-  }
-};
-
-const getArticlePath = (article: {
-  slug: string;
-  languageCode: string;
-}) => {
-  // 根据语言代码构建路径
-  // 默认语言（zh）不需要前缀
-  if (article.languageCode === "zh") {
-    return `/post/${article.slug}`;
-  }
-  return `/${article.languageCode}/post/${article.slug}`;
-};
-
-const goToArticle = (article: {
-  slug: string;
-  languageCode: string;
-}) => {
-  const path = getArticlePath(article);
-  closeSearchModal();
-  navigateTo(path);
-};
-
-const closeSearchModal = () => {
-  showSearchModal.value = false;
-  searchKeyword.value = "";
-  searchResults.value = [];
-  selectedIndex.value = -1;
-};
-
-const selectNext = () => {
-  if (selectedIndex.value < searchResults.value.length - 1) {
-    selectedIndex.value++;
-  }
-};
-
-const selectPrev = () => {
-  if (selectedIndex.value > 0) {
-    selectedIndex.value--;
-  }
-};
-
-const selectArticle = () => {
-  if (
-    selectedIndex.value >= 0 &&
-    selectedIndex.value < searchResults.value.length
-  ) {
-    goToArticle(searchResults.value[selectedIndex.value] as { slug: string; languageCode: string });
-  } else if (searchResults.value.length > 0) {
-    goToArticle(searchResults.value[0] as { slug: string; languageCode: string });
-  }
-};
-
-// 监听搜索弹窗显示，自动聚焦输入框
-watch(showSearchModal, (show) => {
-  if (show && process.client) {
-    nextTick(() => {
-      searchInputRef.value?.focus();
-    });
-  }
-});
-
-// 快捷键支持 Ctrl+K / Cmd+K
 onMounted(() => {
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) shortcut.value = "⌘ K";
   const handleClickOutside = (event: MouseEvent) => {
     const target = event.target as Node;
 
@@ -457,12 +293,17 @@ onMounted(() => {
 
   // 快捷键支持
   const handleKeyDown = (event: KeyboardEvent) => {
+    if (event.defaultPrevented || (!showSearchModal.value && document.querySelector("dialog[open]"))) return;
+    if (event.key === "Escape" && showUserMenu.value) {
+      showUserMenu.value = false;
+      userMenuRef.value?.querySelector("button")?.focus();
+    }
     // Ctrl+K 或 Cmd+K
     if ((event.ctrlKey || event.metaKey) && event.key === "k") {
       event.preventDefault();
       // 如果搜索弹窗已经打开，则关闭；否则打开
       if (showSearchModal.value) {
-        closeSearchModal();
+        showSearchModal.value = false;
       } else {
         showSearchModal.value = true;
       }
@@ -476,9 +317,6 @@ onMounted(() => {
       window.removeEventListener("scroll", handleScroll);
     }
     document.removeEventListener("keydown", handleKeyDown);
-    if (searchTimeout) {
-      clearTimeout(searchTimeout);
-    }
   });
 });
 

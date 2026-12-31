@@ -1,6 +1,6 @@
 <template>
   <div
-    class="relative isolate min-h-screen overflow-hidden bg-background text-foreground flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    class="relative isolate min-h-screen overflow-hidden bg-background text-foreground flex items-center justify-center pt-24 pb-12 px-4 sm:px-6 lg:px-8">
     <div class="pointer-events-none absolute inset-0">
       <div class="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-primary-500/10 blur-3xl"></div>
       <div class="absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-accent-500/10 blur-3xl"></div>
@@ -14,9 +14,9 @@
     </div>
 
     <div
-      class="relative z-10 max-w-md w-full space-y-8 rounded-2xl border border-border bg-surface/95 p-8 shadow-xl backdrop-blur-sm">
+      class="relative z-10 max-w-md w-full space-y-8 rounded-2xl border border-border bg-surface p-5 sm:p-8 shadow-sm">
       <div>
-        <h2 class="mt-2 text-center text-3xl font-extrabold text-foreground">
+        <h2 class="mt-2 text-center text-2xl font-semibold text-foreground">
           {{ $t("auth.login") }}
         </h2>
       </div>
@@ -66,23 +66,21 @@
 
       <!-- 邮箱密码登录 -->
       <form class="mt-8 space-y-6" @submit.prevent="handleLogin">
-        <div v-if="errorMessage"
+        <div v-if="errorMessage" role="alert"
           class="rounded-md border border-red-500/40 bg-red-500/10 px-4 py-3 text-red-700 dark:text-red-300">
           {{ errorMessage }}
         </div>
 
         <div class="rounded-md shadow-sm space-y-4">
           <div>
-            <label for="email" class="sr-only">{{ $t("auth.email") }}</label>
-            <input id="email" v-model="form.email" type="text" required
+            <label for="email" class="mb-2 block text-sm font-medium">{{ $t("auth.email") }} / {{ $t("auth.username") }} <span class="text-red-500">*</span></label>
+            <input autocomplete="username" id="email" v-model="form.email" type="text" required
               class="appearance-none relative block w-full px-3 py-2 border border-border placeholder:text-muted text-foreground rounded-md focus:outline-none focus:ring-primary-500 focus:z-10 sm:text-sm bg-surface"
               :placeholder="$t('auth.email') + ' / ' + $t('auth.username')" />
           </div>
           <div>
-            <label for="password" class="sr-only">{{
-              $t("auth.password")
-            }}</label>
-            <input id="password" v-model="form.password" type="password" required
+            <label for="password" class="mb-2 block text-sm font-medium">{{ $t("auth.password") }} <span class="text-red-500">*</span></label>
+            <input autocomplete="current-password" id="password" v-model="form.password" type="password" required
               class="appearance-none relative block w-full px-3 py-2 border border-border placeholder:text-muted text-foreground rounded-md focus:outline-none focus:ring-primary-500 focus:z-10 sm:text-sm bg-surface"
               :placeholder="$t('auth.password')" />
           </div>
@@ -98,7 +96,7 @@
 
         <div class="text-sm text-center">
           <NuxtLink :to="localePath('/register')"
-            class="font-medium text-primary-600 hover:text-primary-500 transition-colors">
+            class="font-medium ui-link transition-colors">
             {{ $t("auth.register") }}
           </NuxtLink>
         </div>

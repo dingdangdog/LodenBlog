@@ -1,6 +1,6 @@
 <template>
-  <div v-if="hasMultiple" class="relative" ref="languageMenuRef">
-    <button type="button" @click.stop="showLanguageMenu = !showLanguageMenu"
+  <div v-if="hasMultiple" class="relative" ref="languageMenuRef" @keydown.esc="dismissMenu">
+    <button type="button" :aria-label="currentLocaleName" :aria-expanded="showLanguageMenu" @click.stop="showLanguageMenu = !showLanguageMenu"
       class="flex items-center gap-1 md:gap-2 p-1 md:p-2 rounded-md text-sm font-medium text-foreground hover:bg-surface-muted transition-colors">
       <GlobeAltIcon class="w-5 h-5" />
       <span class="hidden sm:inline">{{ currentLocaleName }}</span>
@@ -11,7 +11,7 @@
       class="absolute right-0 mt-2 w-32 bg-surface text-foreground rounded-md shadow-lg py-1 z-50 border border-border">
       <button v-for="loc in localeList" :key="loc.code" @click="switchLocale(loc.code)"
         class="w-full text-left px-4 py-2 text-sm transition-colors" :class="currentLocale === loc.code
-          ? 'bg-primary-50 text-primary-800 dark:bg-primary-900/20 font-medium'
+          ? 'ui-selected'
           : 'text-foreground hover:bg-surface-muted'
           ">
         {{ loc.nativeName || loc.name }}
@@ -43,6 +43,13 @@ const currentLocaleName = computed(() => {
   );
   return current?.nativeName || current?.name || currentLocale.value.toUpperCase();
 });
+
+function dismissMenu(event: KeyboardEvent) {
+  if (!showLanguageMenu.value) return;
+  event.stopPropagation();
+  showLanguageMenu.value = false;
+  languageMenuRef.value?.querySelector("button")?.focus();
+}
 
 const switchLocale = (localeCode: string) => {
   showLanguageMenu.value = false;

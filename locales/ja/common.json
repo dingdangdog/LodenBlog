@@ -63,5 +63,22 @@
   "searchHint": "Ctrl+K で素早く検索",
   "searchKeywordsHint": "すべての語に一致、例：Docker、Java バックエンド",
   "toClose": "閉じる",
-  "noResults": "関連記事が見つかりません"
+  "noResults": "関連記事が見つかりません",
+  "status": "ステータス",
+  "requestFailed": "読み込めませんでした。もう一度お試しください",
+  "retry": "再試行",
+  "noMatches": "該当する記事はありません。キーワードや条件を減らしてください。",
+  "clearField": "{field}をクリア",
+  "topLanguage": "上の言語",
+  "bottomLanguage": "下の言語",
+  "moreActions": "その他の操作",
+  "backToTop": "先頭に戻る",
+  "languageHint": "言語を切り替える前に変更を保存してください。",
+  "accessHint": "公開範囲やコラムを変更すると、入力内容の確認後に記事の他の変更も保存されます。",
+  "columnRequired": "コラムを選択してください。変更は未保存です。",
+  "unavailable": "取得できません",
+  "requiredField": "入力してください",
+  "newWindow": "新しいウィンドウで開く",
+  "chooseOption": "選択してください",
+  "resultsCount": "記事 {count} 件"
 }

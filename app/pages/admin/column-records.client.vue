@@ -6,16 +6,16 @@
     </div>
 
     <div class="overflow-x-auto border-b border-border">
-      <nav class="flex h-11 min-w-0">
+      <nav class="editor-tabs">
         <button
           v-for="item in tabs"
           :key="item.id"
           type="button"
-          class="box-border flex h-11 shrink-0 items-center border-b-2 px-3 text-sm font-medium whitespace-nowrap transition-colors sm:px-5"
+          class="border-b-2"
           :class="tab === item.id
-            ? 'border-primary-500 text-primary-600'
+            ? 'border-primary-500 text-foreground bg-surface-muted'
             : 'border-transparent text-muted hover:border-border hover:text-foreground'"
-          @click="tab = item.id"
+          :aria-pressed="tab === item.id" @click="tab = item.id"
         >
           {{ item.label }}
         </button>

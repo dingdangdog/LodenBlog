@@ -1,6 +1,6 @@
 <template>
   <div class="container mx-auto px-2 md:px-4 py-4 md:py-8 max-w-xl">
-    <div class="bg-surface text-foreground rounded-2xl border border-border p-6">
+    <div class="bg-surface text-foreground rounded-xl border border-border p-4 sm:p-6">
       <h1 class="text-2xl font-bold text-foreground mb-2">
         {{ $t("applyCreator.title") }}
       </h1>

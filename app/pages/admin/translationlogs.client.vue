@@ -1,26 +1,26 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-4">
     <!-- 消息提示 -->
-    <div v-if="message.text" class="mx-6 p-3 rounded-lg text-sm" :class="messageClass">
+    <div v-if="message.text" role="status" class="p-3 rounded-lg text-sm" :class="messageClass">
       {{ message.text }}
     </div>
 
     <!-- 筛选栏 -->
     <div class="bg-surface text-foreground border border-border rounded-2xl p-4">
       <div class="flex flex-wrap items-center gap-3">
-        <div class="w-40">
+        <div class="min-w-0 flex-[1_1_10rem]">
           <AppSelect v-model="filters.taskType" :options="taskTypeOptions"
             :placeholder="$t('admin.translationlogs.filters.allTypes')" />
         </div>
-        <div class="w-40">
+        <div class="min-w-0 flex-[1_1_10rem]">
           <AppSelect v-model="filters.status" :options="statusOptions"
             :placeholder="$t('admin.translationlogs.filters.allStatus')" />
         </div>
-        <div class="w-40">
+        <div class="min-w-0 flex-[1_1_10rem]">
           <AppSelect v-model="filters.sourceLanguageCode" :options="languageOptions" :placeholder="$t('admin.translationlogs.filters.allSourceLanguages')
             " />
         </div>
-        <div class="w-40">
+        <div class="min-w-0 flex-[1_1_10rem]">
           <AppSelect v-model="filters.targetLanguageCode" :options="languageOptions" :placeholder="$t('admin.translationlogs.filters.allTargetLanguages')
             " />
         </div>
@@ -34,7 +34,7 @@
           @click="loadLogs" :disabled="listLoading">
           <span class="flex items-center gap-2">
             <ArrowPathIcon :class="['w-4 h-4', listLoading && 'animate-spin']" />
-            <!-- {{ $t("common.refresh") }} -->
+            {{ $t("common.refresh") }}
           </span>
         </button>
         <button type="button"
@@ -61,7 +61,7 @@
         </div>
       </div>
 
-      <div class="max-h-[calc(100vh-300px)] overflow-y-auto">
+      <div class="min-w-0">
         <!-- 加载状态 -->
         <div v-if="listLoading" class="p-8 text-center text-sm text-muted">
           <ArrowPathIcon class="w-6 h-6 mx-auto mb-2 animate-spin" />
@@ -79,7 +79,7 @@
         <!-- 日志列表 -->
         <div v-else class="divide-y divide-border">
           <div v-for="log in logs" :key="log.id" class="p-4 hover:bg-surface-muted transition-colors">
-            <div class="flex items-start justify-between gap-4">
+            <div class="flex flex-wrap items-start justify-between gap-4">
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap mb-2">
                   <span class="px-2 py-0.5 rounded text-xs font-medium" :class="getTaskTypeClass(log.taskType)">
@@ -125,7 +125,7 @@
                       {{ log.errorMessage }}
                     </span>
                   </div>
-                  <div class="flex items-center gap-4 text-xs text-muted">
+                  <div class="flex flex-wrap items-center gap-3 text-xs text-muted">
                     <span>{{ $t("admin.translationlogs.fields.created") }}
                       {{ formatDate(log.createdAt) }}</span>
                     <span v-if="log.startedAt">{{ $t("admin.translationlogs.fields.started") }}
@@ -159,7 +159,7 @@
       </div>
 
       <!-- 分页 -->
-      <div v-if="pagination.totalPages > 1" class="p-4 border-t border-border flex items-center justify-between">
+      <div v-if="pagination.totalPages > 1" class="p-4 border-t border-border flex flex-wrap gap-3 items-center justify-between">
         <div class="text-sm text-muted">
           {{
             $t("admin.translationlogs.pagination.total", {
@@ -183,11 +183,9 @@
       </div>
     </div>
 
-    <div v-if="retryDialog.open"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div class="bg-surface text-foreground border border-border rounded-xl shadow-xl w-full max-w-lg p-5"
-        role="dialog" aria-modal="true"
-        :aria-labelledby="retryDialog.mode === 'all' ? 'retry-all-title' : 'retry-title'" @click.stop>
+    <CommonModal v-if="retryDialog.open" @dismiss="!retrySubmitting && closeRetryDialog()"
+      :label="$t(retryDialog.mode === 'all' ? 'admin.translationlogs.retryDialog.titleAll' : 'admin.translationlogs.retryDialog.title')">
+      <div class="bg-surface text-foreground border border-border rounded-xl shadow-xl w-full max-w-lg p-5">
         <div class="flex items-start justify-between gap-3 mb-4">
           <h3 :id="retryDialog.mode === 'all' ? 'retry-all-title' : 'retry-title'"
             class="text-base font-semibold text-foreground">
@@ -261,7 +259,7 @@
           </button>
         </div>
       </div>
-    </div>
+    </CommonModal>
   </div>
 </template>
 

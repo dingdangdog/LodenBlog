@@ -37,14 +37,14 @@
       <div v-else class="divide-y divide-border">
         <article v-for="item in columns" :key="item.id" class="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:p-4">
           <div class="flex min-w-0 flex-1 gap-3">
-            <div v-if="item.featuredImage" class="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-surface-muted sm:h-20 sm:w-20">
+            <div v-if="item.featuredImage" class="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-surface-muted">
               <img :src="item.featuredImage" :alt="item.title" class="h-full w-full object-cover" />
             </div>
-            <div v-else class="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-surface-muted sm:h-20 sm:w-20">
+            <div v-else class="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-surface-muted">
               <RectangleStackIcon class="h-7 w-7 text-muted sm:h-9 sm:w-9" />
             </div>
             <div class="min-w-0 flex-1">
-              <h2 class="truncate text-sm font-semibold text-foreground sm:text-base">{{ item.title || item.slug || item.id }}</h2>
+              <h2 class="line-clamp-2 break-words text-sm font-semibold text-foreground sm:text-base">{{ item.title || item.slug || item.id }}</h2>
               <div class="mt-1 flex flex-wrap items-center gap-2">
                 <span
                   class="rounded px-2 py-0.5 text-xs font-medium"

@@ -1,32 +1,24 @@
 <template>
-  <div class="flex h-auto min-h-0 min-w-0 max-w-4xl flex-1 flex-col self-stretch overflow-hidden bg-surface">
-    <!-- 语言选择器 -->
-    <div class="flex items-center mb-4 pb-3 border-b border-border flex-shrink-0 px-4 pt-4 gap-3 bg-surface">
-      <div class="w-40">
-        <AppSelect v-model="selectedLanguage" :options="languageOptions" option-value="code" option-label="name"
-          :allow-clear="false" />
-      </div>
-      <label class="text-sm font-medium text-foreground whitespace-nowrap">
-        {{ label }}
-      </label>
+  <section class="flex min-h-0 min-w-0 flex-col bg-surface" :aria-label="label">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2 md:px-6">
+      <span class="text-sm font-medium text-muted">{{ label }}</span>
+      <AppSelect v-model="selectedLanguage" :options="languageOptions" option-value="code" option-label="name"
+        :label="label" :allow-clear="false" class="max-w-44 flex-1" />
     </div>
-
-    <!-- 文章内容（可滚动区域） -->
-    <div ref="scrollContainerRef" class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-      <div class="w-full mx-auto px-4 pt-4 pb-8">
-        <div v-if="loading" class="text-center py-8 text-muted">
-          {{ $t("common.loading") }}
+    <div ref="scrollContainerRef" class="min-h-0 flex-1 overflow-y-auto" tabindex="0" role="region"
+      :aria-label="label" :aria-busy="loading" @scroll.passive="handleScroll">
+      <div class="mx-auto w-full max-w-3xl px-4 pt-4 pb-8 md:px-6">
+        <div v-if="loading" role="status" class="text-center py-8 text-muted">{{ $t("common.loading") }}</div>
+        <div v-else-if="error || (articleData && ![200,404].includes(articleData.c))" role="alert" class="text-center py-6">
+          {{ $t("common.requestFailed") }}
+          <button class="ui-link ml-2 underline" @click="refresh()">{{ $t("common.retry") }}</button>
         </div>
-        <ReadArticle v-else-if="article" :article="article" :category-name="categoryName" :tag-names="tagNames"
-          :formatted-date="formattedDate" :hide-comments="true" />
-        <div v-else class="text-center py-8 space-y-4">
-          <p class="text-muted">
-            {{ $t("article.notFound") }}
-          </p>
-        </div>
+        <ReadArticle v-else-if="article && article.languageCode === selectedLanguage" :article="article"
+          :category-name="categoryName" :tag-names="tagNames" :formatted-date="formattedDate" :hide-comments="true" />
+        <p v-else class="text-center py-6 text-muted">{{ $t("article.currentLanguageVersionUnavailable") }}</p>
       </div>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup lang="ts">
@@ -49,16 +41,13 @@ const props = withDefaults(defineProps<Props>(), {
   isLeft: true,
 });
 
-const emit = defineEmits<{
-  scroll: [scrollTop: number];
-}>();
-
 const { locale, locales, t: $t } = useI18n();
 const dictionaryStore = useDictionaryStore();
 
 const scrollContainerRef = ref<HTMLElement | null>(null);
 const selectedLanguage = ref(props.initialLanguage || locale.value || "zh");
-const isScrolling = ref(false);
+let syncedTop: number | null = null;
+let lastRatio = 0;
 
 // 可用语言列表（包含所有语言）
 const availableLocales = computed(() => {
@@ -78,7 +67,9 @@ const {
   data: articleData,
   pending: loading,
   refresh,
-} = await useFetch<Result<Article>>(`/api/articles/${props.slug}`, {
+  error,
+} = useFetch<Result<Article>>(`/api/articles/${props.slug}`, {
+  key: "dual-" + props.slug + (props.isLeft ? "-left" : "-right"),
   query: {
     languageCode: selectedLanguage,
   },
@@ -115,98 +106,40 @@ const formattedDate = computed(() => {
   return formatDate(article.value.createdAt);
 });
 
-// 同步滚动到指定比例（0-1之间）
-const syncScrollToRatio = (ratio: number) => {
-  if (!scrollContainerRef.value || !props.syncScroll) return;
-  isScrolling.value = true;
-  const container = scrollContainerRef.value;
-  const maxScroll = container.scrollHeight - container.clientHeight;
+function syncScrollToRatio(ratio: number) {
+  const pane = scrollContainerRef.value;
+  if (!pane || !props.syncScroll || loading.value) return;
+  const distance = pane.scrollHeight - pane.clientHeight;
+  if (distance <= 0) return;
+  lastRatio = Math.min(1, Math.max(0, ratio));
+  pane.scrollTop = distance * lastRatio;
+  syncedTop = pane.scrollTop;
+}
 
-  // 确保比例在有效范围内
-  const clampedRatio = Math.max(0, Math.min(1, ratio));
-  const targetScrollTop = clampedRatio * maxScroll;
+function getScrollRatio() {
+  const pane = scrollContainerRef.value;
+  if (!pane || pane.scrollHeight <= pane.clientHeight) return 0;
+  return Math.max(0, Math.min(1, pane.scrollTop / (pane.scrollHeight - pane.clientHeight)));
+}
 
-  container.scrollTop = targetScrollTop;
-  // 使用 nextTick 确保滚动完成后再重置标志
-  nextTick(() => {
-    setTimeout(() => {
-      isScrolling.value = false;
-    }, 100);
-  });
-};
+function handleScroll() {
+  const pane = scrollContainerRef.value;
+  if (!pane || loading.value || !props.syncScroll || pane.scrollHeight <= pane.clientHeight) return;
+  // Ignore only our own scroll event, not the user's next movement.
+  if (pane.scrollTop === syncedTop) return;
+  syncedTop = null;
+  lastRatio = getScrollRatio();
+  props.otherPanelRef?.syncScrollToRatio(lastRatio);
+}
 
-// 获取当前滚动比例（0-1之间）
-const getScrollRatio = (): number => {
-  if (!scrollContainerRef.value) return 0;
-  const container = scrollContainerRef.value;
-  const maxScroll = container.scrollHeight - container.clientHeight;
-  if (maxScroll <= 0) return 0;
-  const ratio = container.scrollTop / maxScroll;
-  // 确保比例在有效范围内
-  return Math.max(0, Math.min(1, ratio));
-};
-
-// 处理滚动事件，实现等比例同步滚动
-const handleScroll = () => {
-  if (!props.syncScroll || isScrolling.value || !scrollContainerRef.value) {
-    return;
-  }
-
-  const otherPanel = props.otherPanelRef;
-  if (!otherPanel) return;
-
-  const ratio = getScrollRatio();
-  // 调用另一个面板的同步滚动方法
-  if (otherPanel.syncScrollToRatio) {
-    otherPanel.syncScrollToRatio(ratio);
-  }
-};
-
-// 设置滚动监听
-const setupScrollListener = () => {
-  if (!props.syncScroll || !scrollContainerRef.value) return;
-
-  // 移除旧的监听器（如果存在）
-  scrollContainerRef.value.removeEventListener("scroll", handleScroll);
-
-  // 添加新的监听器
-  scrollContainerRef.value.addEventListener("scroll", handleScroll, {
-    passive: true,
-  });
-};
-
-// 设置滚动监听
+let observer: ResizeObserver | undefined;
 onMounted(() => {
-  // 等待内容加载和另一个面板引用准备好后设置滚动监听
-  watch(
-    [
-      () => props.syncScroll,
-      () => article.value,
-      () => scrollContainerRef.value,
-      () => props.otherPanelRef,
-    ],
-    () => {
-      if (
-        props.syncScroll &&
-        article.value &&
-        scrollContainerRef.value &&
-        props.otherPanelRef
-      ) {
-        // 使用 nextTick 确保 DOM 已更新
-        nextTick(() => {
-          setupScrollListener();
-        });
-      }
-    },
-    { immediate: true }
-  );
-
-  onUnmounted(() => {
-    if (scrollContainerRef.value) {
-      scrollContainerRef.value.removeEventListener("scroll", handleScroll);
-    }
-  });
+  observer = new ResizeObserver(() => syncScrollToRatio(lastRatio));
+  const pane = scrollContainerRef.value;
+  if (pane) observer.observe(pane);
+  if (pane?.firstElementChild) observer.observe(pane.firstElementChild);
 });
+onUnmounted(() => observer?.disconnect());
 
 // 暴露方法供父组件调用
 defineExpose({
