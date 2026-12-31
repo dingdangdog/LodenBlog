@@ -4,7 +4,7 @@
   "type": "module",
   "private": true,
   "license": "MIT",
-  "packageManager": "pnpm@10.33.0",
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",

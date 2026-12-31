@@ -8,16 +8,15 @@ ARG BUILD_SHA=unknown
 
 WORKDIR /app
 
-# Node 22 自带 Corepack 默认会拉取 pnpm 12。pnpm 12 是原生二进制，
-# Corepack 不跑安装脚本且仍查找 bin/pnpm.cjs，会报 MODULE_NOT_FOUND。
-# 本仓库 lockfile 由 pnpm 10 生成，改用镜像全局安装 10.33.0。
+# 通过 npm 安装 package.json 指定的 pnpm，避免旧版 Corepack 无法启动原生二进制。
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 ENV NPM_CONFIG_REGISTRY=https://registry.npmmirror.com
 
-RUN apk add --no-cache openssl libc6-compat \
-    && npm install -g pnpm@10.33.0 --registry=https://registry.npmmirror.com
+RUN apk add --no-cache openssl libc6-compat
+COPY package.json ./
+RUN npm install -g "$(node -p 'require("./package.json").packageManager')" --registry=https://registry.npmmirror.com
 
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile --ignore-scripts --registry=https://registry.npmmirror.com
 
 COPY . .
