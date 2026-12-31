@@ -382,6 +382,15 @@ interface MenuItem {
 }
 
 const { t } = useI18n();
+const appStore = useAppStore();
+
+useHead({
+  title: computed(() => {
+    const adminTitle = t("admin.title");
+    const siteTitle = appStore.siteTitle;
+    return siteTitle ? `${adminTitle} - ${siteTitle}` : adminTitle;
+  }),
+});
 
 // group: overview, content, translation, system
 // 使用 computed 使菜单名称能够响应语言切换；按分组与逻辑顺序排列

@@ -1,35 +1,4 @@
 <template>
-
-  <Head>
-    <Title>{{
-      currentLanguageArticle?.seoTitle ||
-      currentLanguageArticle?.title ||
-      $t("article.title")
-    }}</Title>
-    <Meta name="description" :content="currentLanguageArticle?.seoDescription ||
-      currentLanguageArticle?.excerpt ||
-      ''
-      " />
-    <Meta name="keywords" :content="seoKeywords" />
-    <Meta property="og:type" content="article" />
-    <Meta property="og:title" :content="currentLanguageArticle?.seoTitle || currentLanguageArticle?.title || ''
-      " />
-    <Meta property="og:description" :content="currentLanguageArticle?.seoDescription ||
-      currentLanguageArticle?.excerpt ||
-      ''
-      " />
-    <Meta property="og:image" :content="ogImage" />
-    <Meta property="og:url" :content="articleUrl" />
-    <Meta property="og:site_name" :content="siteTitle" />
-    <Meta name="twitter:card" content="summary_large_image" />
-    <Meta name="twitter:title" :content="currentLanguageArticle?.seoTitle || currentLanguageArticle?.title || ''
-      " />
-    <Meta name="twitter:description" :content="currentLanguageArticle?.seoDescription ||
-      currentLanguageArticle?.excerpt ||
-      ''
-      " />
-    <Meta name="twitter:image" :content="ogImage" />
-  </Head>
   <div class="container mx-auto px-2 md:px-4 py-4 md:py-8" :class="isDualLanguageMode ? 'max-w-full' : 'max-w-4xl'">
     <!-- 双语言模式切换按钮 -->
     <div v-if="canToggleDualLanguageMode" class="mb-4 flex justify-end">
@@ -358,6 +327,54 @@ const articleUrl = computed(() => {
   const path = localePath(`/post/${slug.value}`);
   const baseUrl = siteUrl.value || "";
   return baseUrl + path;
+});
+
+const articlePageTitle = computed(
+  () =>
+    currentLanguageArticle.value?.seoTitle ||
+    currentLanguageArticle.value?.title ||
+    $t("article.title"),
+);
+
+const articlePageDescription = computed(
+  () =>
+    currentLanguageArticle.value?.seoDescription ||
+    currentLanguageArticle.value?.excerpt ||
+    "",
+);
+
+useHead({
+  title: articlePageTitle,
+  meta: [
+    { name: "description", content: articlePageDescription },
+    { name: "keywords", content: seoKeywords },
+    { property: "og:type", content: "article" },
+    {
+      property: "og:title",
+      content: computed(
+        () =>
+          currentLanguageArticle.value?.seoTitle ||
+          currentLanguageArticle.value?.title ||
+          "",
+      ),
+    },
+    { property: "og:description", content: articlePageDescription },
+    { property: "og:image", content: ogImage },
+    { property: "og:url", content: articleUrl },
+    { property: "og:site_name", content: siteTitle },
+    { name: "twitter:card", content: "summary_large_image" },
+    {
+      name: "twitter:title",
+      content: computed(
+        () =>
+          currentLanguageArticle.value?.seoTitle ||
+          currentLanguageArticle.value?.title ||
+          "",
+      ),
+    },
+    { name: "twitter:description", content: articlePageDescription },
+    { name: "twitter:image", content: ogImage },
+  ],
 });
 
 // 记录文章浏览量（仅在客户端执行，避免重复计数）

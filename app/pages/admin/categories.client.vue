@@ -67,8 +67,8 @@
         <div v-else class="divide-y divide-border">
           <div v-for="group in categoryGroups" :key="group.slug" class="transition-colors hover:bg-surface-muted">
             <!-- 主行：显示slug和基本信息 -->
-            <div class="flex items-center justify-between p-4 cursor-pointer" @click="toggleExpand(group.slug)">
-              <div class="flex items-center gap-4 flex-1">
+            <div class="flex items-center justify-between gap-2 p-4 cursor-pointer" @click="toggleExpand(group.slug)">
+              <div class="flex items-center gap-4 flex-1 min-w-0">
                 <div class="flex items-center gap-2">
                   <ChevronUpIcon v-if="expandedSlugs.has(group.slug)"
                     class="w-5 h-5 text-gray-400 transition-transform" />
@@ -76,7 +76,7 @@
                 </div>
                 <div class="flex-1">
                   <div class="flex items-center gap-3">
-                    <span class="font-mono text-sm font-semibold text-foreground">
+                    <span class="font-mono text-sm font-semibold text-foreground break-all">
                       {{ group.slug }}
                     </span>
                   </div>
@@ -90,6 +90,15 @@
                   </div>
                 </div>
               </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button"
+                  class="px-2 py-1 text-xs text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
+                  :disabled="deletingSlugs.has(group.slug)"
+                  @click.stop="deleteCategoryBySlug(group.slug)">
+                  <ArrowPathIcon v-if="deletingSlugs.has(group.slug)" class="w-4 h-4 animate-spin" />
+                  <span v-else>{{ $t("admin.categories.actions.deleteEntireCategory") }}</span>
+                </button>
+              </div>
             </div>
 
             <!-- 展开的内容：显示所有语言版本 -->
@@ -97,7 +106,7 @@
               <div class="p-4 space-y-2">
                 <div v-for="category in group.categories" :key="category.id"
                   class="flex items-center justify-between p-3 rounded-lg bg-surface border border-border">
-                  <div class="flex items-center gap-4 flex-1">
+                  <div class="flex items-center gap-4 flex-1 min-w-0">
                     <div class="w-20">
                       <span
                         class="px-2 py-1 rounded text-xs font-medium bg-primary-100 dark:bg-primary-900/30 text-primary-700">
@@ -461,6 +470,7 @@ const categoryGroups = computed(() => {
 });
 
 // 展开/折叠状态
+const deletingSlugs = ref<Set<string>>(new Set());
 const expandedSlugs = ref<Set<string>>(new Set());
 
 const showCategoryModal = ref(false);
@@ -756,7 +766,7 @@ const saveCategory = async () => {
 const deleteCategory = async (category: Category) => {
   const confirmed = await showConfirm({
     title: t("admin.categories.actions.delete"),
-    message: t("admin.categories.messages.deleteConfirm", { name: category.name }),
+    message: t("admin.categories.messages.deleteConfirm", { name: category.name, language: getLanguageName(category.languageCode) }),
     type: "danger",
     confirmText: t("common.delete"),
     cancelText: t("common.cancel"),
@@ -776,6 +786,34 @@ const deleteCategory = async (category: Category) => {
       error.message || t("admin.categories.messages.deleteFailed"),
       "error"
     );
+  }
+};
+
+// 按 slug 删除整个分类（全部语种）
+const deleteCategoryBySlug = async (slug: string) => {
+  const confirmed = await showConfirm({
+    title: t("admin.categories.actions.deleteEntireCategory"),
+    message: t("admin.categories.messages.deleteEntireCategoryConfirm", { slug }),
+    type: "danger",
+    confirmText: t("common.delete"),
+    cancelText: t("common.cancel"),
+  });
+
+  if (!confirmed) {
+    return;
+  }
+
+  deletingSlugs.value.add(slug);
+  try {
+    await api.delete(`/api/admin/category/by-slug/${encodeURIComponent(slug)}`);
+    expandedSlugs.value.delete(slug);
+    await loadCategories();
+    setMessage(t("admin.categories.messages.deleteSuccess"), "success");
+  } catch (error: any) {
+    console.error("按 slug 删除分类失败:", error);
+    setMessage(error?.message || t("admin.categories.messages.deleteFailed"), "error");
+  } finally {
+    deletingSlugs.value.delete(slug);
   }
 };
 

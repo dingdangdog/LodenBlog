@@ -64,15 +64,15 @@
         <div v-else class="divide-y divide-border">
           <div v-for="group in tagGroups" :key="group.slug" class="transition-colors hover:bg-surface-muted">
             <!-- 主行：显示slug和基本信息 -->
-            <div class="flex items-center justify-between p-4 cursor-pointer" @click="toggleExpand(group.slug)">
-              <div class="flex items-center gap-4 flex-1">
+            <div class="flex items-center justify-between gap-2 p-4 cursor-pointer" @click="toggleExpand(group.slug)">
+              <div class="flex items-center gap-4 flex-1 min-w-0">
                 <div class="flex items-center gap-2">
                   <ChevronUpIcon v-if="expandedSlugs.has(group.slug)" class="w-5 h-5 text-muted transition-transform" />
                   <ChevronDownIcon v-else class="w-5 h-5 text-muted transition-transform" />
                 </div>
                 <div class="flex-1">
                   <div class="flex items-center gap-3">
-                    <span class="font-mono text-sm font-semibold text-foreground">
+                    <span class="font-mono text-sm font-semibold text-foreground break-all">
                       {{ group.slug }}
                     </span>
                   </div>
@@ -92,7 +92,7 @@
                   :disabled="deletingSlugs.has(group.slug)"
                   @click.stop="deleteTagBySlug(group.slug)">
                   <ArrowPathIcon v-if="deletingSlugs.has(group.slug)" class="w-4 h-4 animate-spin" />
-                  <span v-else>{{ $t("admin.tags.actions.deleteEntireTag") || "删除整个标签" }}</span>
+                  <span v-else>{{ $t("admin.tags.actions.deleteEntireTag") }}</span>
                 </button>
               </div>
             </div>
@@ -102,7 +102,7 @@
               <div class="p-4 space-y-2">
                 <div v-for="tag in group.tags" :key="tag.id"
                   class="flex items-center justify-between p-3 rounded-lg bg-surface border border-border">
-                  <div class="flex items-center gap-4 flex-1">
+                  <div class="flex items-center gap-4 flex-1 min-w-0">
                     <div class="w-20">
                       <span
                         class="px-2 py-1 rounded text-xs font-medium bg-primary-100 dark:bg-primary-900/30 text-primary-700">
@@ -575,7 +575,7 @@ const saveTag = async () => {
 const deleteTag = async (tag: Tag) => {
   const confirmed = await showConfirm({
     title: t("admin.tags.actions.delete"),
-    message: t("admin.tags.messages.deleteConfirm", { name: tag.name }),
+    message: t("admin.tags.messages.deleteConfirm", { name: tag.name, language: getLanguageName(tag.languageCode) }),
     type: "danger",
     confirmText: t("common.delete"),
     cancelText: t("common.cancel"),
@@ -598,8 +598,8 @@ const deleteTag = async (tag: Tag) => {
 // 按 slug 删除整个标签（全部语种）
 const deleteTagBySlug = async (slug: string) => {
   const confirmed = await showConfirm({
-    title: t("admin.tags.actions.deleteEntireTag") || "删除整个标签",
-    message: t("admin.tags.messages.deleteEntireTagConfirm", { slug }) || `确定要删除标签「${slug}」的全部语种吗？此操作不可恢复。`,
+    title: t("admin.tags.actions.deleteEntireTag"),
+    message: t("admin.tags.messages.deleteEntireTagConfirm", { slug }),
     type: "danger",
     confirmText: t("common.delete"),
     cancelText: t("common.cancel"),
@@ -612,6 +612,7 @@ const deleteTagBySlug = async (slug: string) => {
   deletingSlugs.value.add(slug);
   try {
     await api.delete(`/api/admin/tags/by-slug/${encodeURIComponent(slug)}`);
+    expandedSlugs.value.delete(slug);
     await loadTags();
     setMessage(t("admin.tags.messages.deleteSuccess"), "success");
   } catch (error: any) {
